@@ -304,14 +304,30 @@ function loadGoogleFonts(headingFont, bodyFont) {
     }
 }
 
+function pickThemeColor(themeVal, brandingVal, adminDefault, fallbackVal) {
+    const t = cleanStr(themeVal, "");
+    const b = cleanStr(brandingVal, "");
+    if (t && t.toUpperCase() !== adminDefault.toUpperCase()) return t;
+    if (b && b.toUpperCase() !== adminDefault.toUpperCase()) return b;
+    return t || b || fallbackVal;
+}
+
+function getContrastOnColor(hex) {
+    const rgbStr = hexToRgb(hex);
+    if (!rgbStr) return "#FFFFFF";
+    const [r, g, b] = rgbStr.split(",").map((n) => parseInt(n.trim(), 10));
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.68 ? "#09111E" : "#FFFFFF";
+}
+
 function applyTheme(themeRaw, brandingRaw) {
     const d = DEFAULTS.theme;
     const t = themeRaw || {};
     const b = brandingRaw || {};
 
-    const accent = cleanStr(t.accentColor, cleanStr(b.colorPrimary, d.accentColor));
-    const accentHover = cleanStr(t.accentHover, cleanStr(b.colorAccent, d.accentHover));
-    const bgMain = cleanStr(t.bgColor, cleanStr(b.colorBg, d.bgColor));
+    const accent = pickThemeColor(t.accentColor, b.colorPrimary, "#2563EB", d.accentColor);
+    const accentHover = pickThemeColor(t.accentHover, b.colorAccent, "#38BDF8", d.accentHover);
+    const bgMain = pickThemeColor(t.bgColor, b.colorBg, "#0F172A", d.bgColor);
     const bgCard = cleanStr(t.cardColor, d.cardColor);
     const textMain = cleanStr(t.textColor, d.textColor);
     const textMuted = cleanStr(t.mutedColor, d.mutedColor);
@@ -321,8 +337,10 @@ function applyTheme(themeRaw, brandingRaw) {
     const buttonStyle = cleanStr(t.buttonStyle, d.buttonStyle);
 
     const root = document.documentElement;
+    root.style.setProperty("--primary", accent);
     root.style.setProperty("--accent", accent);
     root.style.setProperty("--accent-hover", accentHover);
+    root.style.setProperty("--on-accent", getContrastOnColor(accent));
     root.style.setProperty("--bg-main", bgMain);
     root.style.setProperty("--bg-card", bgCard);
     root.style.setProperty("--text-main", textMain);
@@ -333,8 +351,13 @@ function applyTheme(themeRaw, brandingRaw) {
 
     const aRgb = hexToRgb(accent);
     const hRgb = hexToRgb(accentHover);
-    if (aRgb) root.style.setProperty("--accent-rgb", aRgb);
+    const bgRgb = hexToRgb(bgMain);
+    if (aRgb) {
+        root.style.setProperty("--primary-rgb", aRgb);
+        root.style.setProperty("--accent-rgb", aRgb);
+    }
     if (hRgb) root.style.setProperty("--accent-hover-rgb", hRgb);
+    if (bgRgb) root.style.setProperty("--bg-main-rgb", bgRgb);
 
     loadGoogleFonts(headingFont, bodyFont);
 

@@ -1,5 +1,7 @@
 /* ===== CLIENT WEBSITE — 60-30-10 SLATE & DEEP BLUE THEME ===== */
 :root {
+    --primary: #2563EB;
+    --primary-rgb: 37, 99, 235;
     --accent: #2563EB;
     --accent-rgb: 37, 99, 235;
     --accent-hover: #3B82F6;
@@ -7,17 +9,18 @@
     --on-accent: #FFFFFF;
     --star-gold: #F59E0B;
     --bg-main: #0F172A;
+    --bg-main-rgb: 15, 23, 42;
     --bg-card: #1E293B;
     --text-main: #F8FAFC;
     --text-muted: #94A3B8;
     --font-heading: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --btn-radius: 10px;
-    --surface-bg: #131C31;
+    --surface-bg: color-mix(in srgb, var(--bg-main) 86%, var(--bg-card));
     --border-subtle: rgba(148, 163, 184, 0.2);
     --border-slate: #334155;
-    --header-bg: rgba(15, 23, 42, 0.96);
-    --footer-bg: #0B1120;
+    --header-bg: rgba(var(--bg-main-rgb), 0.96);
+    --footer-bg: color-mix(in srgb, var(--bg-main) 92%, #000000);
 }
 
 *, *::before, *::after {
@@ -201,7 +204,7 @@ header {
 
 .btn-header-action:hover,
 .btn-header-action:focus-visible {
-    background: #273449;
+    background: color-mix(in srgb, var(--bg-card) 85%, var(--accent));
     border-color: rgba(var(--accent-rgb), 0.55);
     color: var(--text-main);
     transform: translateY(-1px);
@@ -813,7 +816,7 @@ body.btn-outline .btn-primary {
 
 .btn-secondary:hover {
     border-color: rgba(var(--accent-rgb), 0.55);
-    background: #273449;
+    background: color-mix(in srgb, var(--bg-card) 85%, var(--accent));
     transform: translateY(-1px);
 }
 
@@ -1456,7 +1459,7 @@ section[hidden] {
 }
 
 .reviews-google-btn:hover {
-    background: #273449;
+    background: color-mix(in srgb, var(--bg-card) 85%, var(--accent));
     border-color: rgba(var(--accent-rgb), 0.55);
     transform: translateY(-1px);
 }
@@ -1655,7 +1658,7 @@ body.btn-outline .footer-action-btn.is-primary {
 
 .footer-action-btn:hover,
 .footer-action-btn:focus-visible {
-    background: #273449;
+    background: color-mix(in srgb, var(--bg-card) 85%, var(--accent));
     border-color: rgba(var(--accent-rgb), 0.55);
     color: var(--text-main);
     transform: translateY(-1px);
@@ -1707,7 +1710,7 @@ body.btn-outline .footer-action-btn.is-primary {
 }
 
 .footer-review-btn:hover {
-    background: #273449;
+    background: color-mix(in srgb, var(--bg-card) 85%, var(--accent));
     border-color: rgba(var(--accent-rgb), 0.55);
     transform: translateY(-1px);
 }
