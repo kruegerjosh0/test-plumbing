@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { getFirestore, doc, getDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyBBFi6XGAsdENyNGzHlIAjxlcqwGA9f0Cc",
@@ -1033,21 +1033,63 @@ function initDrawer() {
     });
 }
 
+function mergeNonEmpty(baseObj, overrideObj) {
+    const out = { ...baseObj };
+    if (!overrideObj || typeof overrideObj !== "object") return out;
+    for (const [key, val] of Object.entries(overrideObj)) {
+        if (val === undefined || val === null) continue;
+        if (typeof val === "string" && !val.trim()) continue;
+        out[key] = val;
+    }
+    return out;
+}
+
+async function fetchRemoteSiteContent() {
+    const primarySnap = await getDoc(doc(db, "sites", SITE_ID, "content", "data"));
+    if (primarySnap.exists()) {
+        return primarySnap.data() || null;
+    }
+
+    const colSnap = await getDocs(collection(db, "sites", SITE_ID, "content"));
+    if (!colSnap.empty) {
+        const combined = {};
+        colSnap.forEach((d) => {
+            Object.assign(combined, d.data() || {});
+        });
+        return combined;
+    }
+    return null;
+}
+
 async function init() {
     initDrawer();
 
     let data = structuredClone(DEFAULTS);
 
     try {
-        const snap = await getDoc(doc(db, "sites", SITE_ID, "content", "data"));
-        if (snap.exists()) {
-            const remote = snap.data() || {};
+        const remote = await fetchRemoteSiteContent();
+        if (remote) {
+            const contactFields = remote.contact && typeof remote.contact === "object" ? remote.contact : {};
+            const brandingMerged = mergeNonEmpty(DEFAULTS.branding, {
+                ...(remote.branding || {}),
+                ...contactFields
+            });
+
+            if (Array.isArray(remote.areas) && remote.areas.length > 0) {
+                brandingMerged.serviceAreas = remote.areas.map((a) => String(a).trim()).filter(Boolean).join(", ");
+            } else if (typeof remote.areas === "string" && remote.areas.trim()) {
+                brandingMerged.serviceAreas = remote.areas.trim();
+            }
+
+            const galleryItems = Array.isArray(remote.gallery) && remote.gallery.length > 0
+                ? remote.gallery
+                : (Array.isArray(remote.projects) ? remote.projects : []);
+
             data = {
-                theme: { ...DEFAULTS.theme, ...(remote.theme || {}) },
-                branding: { ...DEFAULTS.branding, ...(remote.branding || {}) },
+                theme: mergeNonEmpty(DEFAULTS.theme, remote.theme),
+                branding: brandingMerged,
                 hero: {
-                    ...DEFAULTS.hero,
-                    ...(remote.hero || {}),
+                    ...mergeNonEmpty(DEFAULTS.hero, remote.hero),
                     sections: {
                         ...DEFAULTS.hero.sections,
                         ...((remote.hero && remote.hero.sections) || {})
@@ -1056,7 +1098,7 @@ async function init() {
                 seo: remote.seo || {},
                 promoSlides: Array.isArray(remote.promoSlides) ? remote.promoSlides : [],
                 services: Array.isArray(remote.services) ? remote.services : [],
-                gallery: Array.isArray(remote.gallery) ? remote.gallery : [],
+                gallery: galleryItems,
                 reviews: Array.isArray(remote.reviews) ? remote.reviews : [],
                 faqs: Array.isArray(remote.faqs) ? remote.faqs : []
             };
