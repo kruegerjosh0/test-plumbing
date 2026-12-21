@@ -1045,9 +1045,14 @@ function mergeNonEmpty(baseObj, overrideObj) {
 }
 
 async function fetchRemoteSiteContent() {
-    const primarySnap = await getDoc(doc(db, "sites", SITE_ID, "content", "data"));
-    if (primarySnap.exists()) {
-        return primarySnap.data() || null;
+    const siteSnap = await getDoc(doc(db, "sites", SITE_ID));
+    if (siteSnap.exists()) {
+        return siteSnap.data() || null;
+    }
+
+    const legacySnap = await getDoc(doc(db, "sites", SITE_ID, "content", "data"));
+    if (legacySnap.exists()) {
+        return legacySnap.data() || null;
     }
 
     const colSnap = await getDocs(collection(db, "sites", SITE_ID, "content"));
