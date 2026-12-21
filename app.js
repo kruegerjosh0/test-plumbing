@@ -16,14 +16,28 @@ const SITE_ID = "test-plumbing";
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-const FALLBACK_DATA = {
+/* ============================================================================
+ * TEMPLATE DEFAULTS (SWAP THIS SINGLE OBJECT FOR FUTURE CLIENT TEMPLATES)
+ * All fallback copy, theme settings, and royalty-free stock photos live here.
+ * Any non-empty field saved in Firestore (sites/{SITE_ID}/content/data) overrides these.
+ * ============================================================================ */
+const DEFAULTS = {
+    theme: {
+        accentColor: "#2563EB",
+        accentHover: "#38BDF8",
+        bgColor: "#0F172A",
+        cardColor: "#1E293B",
+        textColor: "#F8FAFC",
+        mutedColor: "#94A3B8",
+        headingFont: "Inter",
+        bodyFont: "Inter",
+        buttonRadius: "10px",
+        buttonStyle: "solid"
+    },
     branding: {
         bizName: "Test Plumbing",
         tagline: "Fast, Honest & Licensed Plumbing",
         logoUrl: "",
-        colorPrimary: "#0ea5e9",
-        colorAccent: "#38bdf8",
-        colorBg: "#0f1419",
         phone: "(555) 019-2834",
         email: "hello@testplumbing.example",
         address: "123 Main Street, Anytown, USA",
@@ -42,8 +56,9 @@ const FALLBACK_DATA = {
         primaryCtaHref: "tel:5550192834",
         secondaryCtaLabel: "Explore Services",
         secondaryCtaHref: "#services",
-        heroBg: "",
-        heroOpacity: 80,
+        heroBg: "https://images.pexels.com/photos/6419128/pexels-photo-6419128.jpeg?auto=compress&cs=tinysrgb&w=1600",
+        heroAlt: "Licensed plumber installing copper and steel pipe fittings",
+        heroOpacity: 78,
         sections: {
             promoSlider: true,
             featuredProjects: true,
@@ -60,7 +75,9 @@ const FALLBACK_DATA = {
             order: 1,
             icon: "🔧",
             title: "Leak Detection & Pipe Repair",
-            description: "Fast diagnostics and durable copper, PEX, and PVC repairs for hidden leaks, burst pipes, and shut-off valves."
+            description: "Fast diagnostics and durable copper, PEX, and PVC repairs for hidden leaks, burst pipes, and main shut-off valves.",
+            imageUrl: "https://images.pexels.com/photos/15206136/pexels-photo-15206136.jpeg?auto=compress&cs=tinysrgb&w=900",
+            alt: "Plumbing pipe repair and leak detection service"
         },
         {
             id: "svc-2",
@@ -68,7 +85,9 @@ const FALLBACK_DATA = {
             order: 2,
             icon: "🔥",
             title: "Water Heater Service",
-            description: "Expert repair and installation of tank and tankless water heaters for reliable hot water year-round."
+            description: "Expert repair and installation of high-efficiency tank and tankless water heaters for reliable hot water year-round.",
+            imageUrl: "https://images.pexels.com/photos/36376997/pexels-photo-36376997.jpeg?auto=compress&cs=tinysrgb&w=900",
+            alt: "Water heater piping and pressure gauge assembly"
         },
         {
             id: "svc-3",
@@ -76,7 +95,9 @@ const FALLBACK_DATA = {
             order: 3,
             icon: "🚿",
             title: "Drain Cleaning & Clearing",
-            description: "Thorough clearing of slow or backed-up kitchen, bath, laundry, and main sewer drains without harsh chemicals."
+            description: "Thorough clearing of slow or backed-up kitchen, bath, laundry, and main sewer drains without harsh chemicals.",
+            imageUrl: "https://images.pexels.com/photos/16509869/pexels-photo-16509869.jpeg?auto=compress&cs=tinysrgb&w=900",
+            alt: "Technician using wrench on drain line and fittings"
         },
         {
             id: "svc-4",
@@ -84,10 +105,79 @@ const FALLBACK_DATA = {
             order: 4,
             icon: "🚰",
             title: "Fixtures & Remodels",
-            description: "Clean installation of faucets, toilets, sinks, garbage disposals, sump pumps, and bathroom rough-ins."
+            description: "Clean installation of kitchen faucets, bathroom sinks, toilets, garbage disposals, sump pumps, and remodel rough-ins.",
+            imageUrl: "https://images.pexels.com/photos/5524292/pexels-photo-5524292.jpeg?auto=compress&cs=tinysrgb&w=900",
+            alt: "Modern stainless steel kitchen faucet and sink installation"
         }
     ],
-    gallery: [],
+    gallery: [
+        {
+            id: "gal-1",
+            active: true,
+            order: 1,
+            category: "Pipe & Valve",
+            stage: "Completed",
+            title: "Main Shut-Off & Copper Manifold Upgrade",
+            description: "Replaced corroded gate valves with quarter-turn ball valves and pressure-tested copper supply lines.",
+            imageUrl: "https://images.pexels.com/photos/6419128/pexels-photo-6419128.jpeg?auto=compress&cs=tinysrgb&w=1000",
+            alt: "Plumber tightening new steel and copper pipe fittings"
+        },
+        {
+            id: "gal-2",
+            active: true,
+            order: 2,
+            category: "Water Heaters",
+            stage: "Completed",
+            title: "Commercial-Grade Boiler & Gauge Assembly",
+            description: "Installed new isolation valves, expansion tank, and calibrated pressure gauges for steady hot water delivery.",
+            imageUrl: "https://images.pexels.com/photos/36376997/pexels-photo-36376997.jpeg?auto=compress&cs=tinysrgb&w=1000",
+            alt: "Stainless steel water heating manifold with pressure gauges"
+        },
+        {
+            id: "gal-3",
+            active: true,
+            order: 3,
+            category: "Kitchen & Bath",
+            stage: "Completed",
+            title: "Pull-Down Stainless Kitchen Faucet",
+            description: "Upgraded kitchen sink supply lines, basket strainer, and high-arc stainless steel faucet.",
+            imageUrl: "https://images.pexels.com/photos/5524292/pexels-photo-5524292.jpeg?auto=compress&cs=tinysrgb&w=1000",
+            alt: "Installed stainless steel kitchen faucet over deep basin sink"
+        },
+        {
+            id: "gal-4",
+            active: true,
+            order: 4,
+            category: "Kitchen & Bath",
+            stage: "Completed",
+            title: "Modern Tile Backsplash Faucet Trim",
+            description: "Precision deck-mount faucet installation with braided supply lines and leak-free compression seals.",
+            imageUrl: "https://images.pexels.com/photos/10099103/pexels-photo-10099103.jpeg?auto=compress&cs=tinysrgb&w=1000",
+            alt: "Chrome kitchen faucet mounted against subway tile backsplash"
+        },
+        {
+            id: "gal-5",
+            active: true,
+            order: 5,
+            category: "Kitchen & Bath",
+            stage: "Completed",
+            title: "Matte & Brushed Sink Fixture Package",
+            description: "Full sink, soap dispenser, and P-trap replacement for a clean, modern kitchen refresh.",
+            imageUrl: "https://images.pexels.com/photos/3847549/pexels-photo-3847549.jpeg?auto=compress&cs=tinysrgb&w=1000",
+            alt: "Brushed stainless faucet and dark sink basin installation"
+        },
+        {
+            id: "gal-6",
+            active: true,
+            order: 6,
+            category: "Drain & Repair",
+            stage: "Completed",
+            title: "Utility & Dual-Control Basin Retrofit",
+            description: "Rebuilt worn hot/cold stems, cleared downstream drain trap, and restored full flow pressure.",
+            imageUrl: "https://images.pexels.com/photos/12040632/pexels-photo-12040632.jpeg?auto=compress&cs=tinysrgb&w=1000",
+            alt: "Dual silver sink faucets freshly installed and tested"
+        }
+    ],
     reviews: [
         {
             id: "rev-1",
@@ -194,33 +284,71 @@ function sortByOrder(list) {
     return [...list].sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
 }
 
-function applyBrandColors(branding) {
-    const root = document.documentElement;
-    const accent = cleanStr(branding.colorPrimary, FALLBACK_DATA.branding.colorPrimary);
-    const accentHover = cleanStr(branding.colorAccent, FALLBACK_DATA.branding.colorAccent);
-    const bg = cleanStr(branding.colorBg, FALLBACK_DATA.branding.colorBg);
+function loadGoogleFonts(headingFont, bodyFont) {
+    const fonts = [...new Set([headingFont, bodyFont].filter(Boolean))];
+    if (!fonts.length) return;
+    const families = fonts
+        .map((f) => `family=${encodeURIComponent(f)}:wght@400;600;700;800;900`)
+        .join("&");
+    const href = `https://fonts.googleapis.com/css2?${families}&display=swap`;
 
+    let link = document.getElementById("dynamic-google-fonts");
+    if (!link) {
+        link = document.createElement("link");
+        link.id = "dynamic-google-fonts";
+        link.rel = "stylesheet";
+        document.head.appendChild(link);
+    }
+    if (link.href !== href) {
+        link.href = href;
+    }
+}
+
+function applyTheme(themeRaw, brandingRaw) {
+    const d = DEFAULTS.theme;
+    const t = themeRaw || {};
+    const b = brandingRaw || {};
+
+    const accent = cleanStr(t.accentColor, cleanStr(b.colorPrimary, d.accentColor));
+    const accentHover = cleanStr(t.accentHover, cleanStr(b.colorAccent, d.accentHover));
+    const bgMain = cleanStr(t.bgColor, cleanStr(b.colorBg, d.bgColor));
+    const bgCard = cleanStr(t.cardColor, d.cardColor);
+    const textMain = cleanStr(t.textColor, d.textColor);
+    const textMuted = cleanStr(t.mutedColor, d.mutedColor);
+    const headingFont = cleanStr(t.headingFont, d.headingFont);
+    const bodyFont = cleanStr(t.bodyFont, d.bodyFont);
+    const buttonRadius = cleanStr(t.buttonRadius, d.buttonRadius);
+    const buttonStyle = cleanStr(t.buttonStyle, d.buttonStyle);
+
+    const root = document.documentElement;
     root.style.setProperty("--accent", accent);
     root.style.setProperty("--accent-hover", accentHover);
-    root.style.setProperty("--primary", accent);
-    root.style.setProperty("--bg", bg);
+    root.style.setProperty("--bg-main", bgMain);
+    root.style.setProperty("--bg-card", bgCard);
+    root.style.setProperty("--text-main", textMain);
+    root.style.setProperty("--text-muted", textMuted);
+    root.style.setProperty("--font-heading", `'${headingFont}', system-ui, -apple-system, sans-serif`);
+    root.style.setProperty("--font-body", `'${bodyFont}', system-ui, -apple-system, sans-serif`);
+    root.style.setProperty("--btn-radius", buttonRadius);
 
     const aRgb = hexToRgb(accent);
     const hRgb = hexToRgb(accentHover);
-    if (aRgb) {
-        root.style.setProperty("--accent-rgb", aRgb);
-        root.style.setProperty("--primary-rgb", aRgb);
-    }
+    if (aRgb) root.style.setProperty("--accent-rgb", aRgb);
     if (hRgb) root.style.setProperty("--accent-hover-rgb", hRgb);
+
+    loadGoogleFonts(headingFont, bodyFont);
+
+    document.body.classList.toggle("btn-outline", buttonStyle === "outline");
+    document.body.classList.toggle("btn-solid", buttonStyle !== "outline");
 }
 
 function applyBranding(branding, seo) {
-    const bizName = cleanStr(branding.bizName, FALLBACK_DATA.branding.bizName);
-    const tagline = cleanStr(branding.tagline, FALLBACK_DATA.branding.tagline);
-    const phone = cleanStr(branding.phone, FALLBACK_DATA.branding.phone);
+    const bizName = cleanStr(branding.bizName, DEFAULTS.branding.bizName);
+    const tagline = cleanStr(branding.tagline, DEFAULTS.branding.tagline);
+    const phone = cleanStr(branding.phone, DEFAULTS.branding.phone);
     const telDigits = formatTelDigits(phone) || "5550192834";
-    const email = cleanStr(branding.email, FALLBACK_DATA.branding.email);
-    const address = cleanStr(branding.address, FALLBACK_DATA.branding.address);
+    const email = cleanStr(branding.email, DEFAULTS.branding.email);
+    const address = cleanStr(branding.address, DEFAULTS.branding.address);
     const logoUrl = cleanStr(branding.logoUrl, "");
     const fbUrl = cleanStr(branding.facebookUrl, "");
     const igUrl = cleanStr(branding.instagramUrl, "");
@@ -345,7 +473,7 @@ function applyBranding(branding, seo) {
     // Service areas (areas/index.html)
     const areaTextEl = document.getElementById("service-area-text");
     const areaChipsEl = document.getElementById("service-area-chips");
-    const areasRaw = cleanStr(branding.serviceAreas, FALLBACK_DATA.branding.serviceAreas);
+    const areasRaw = cleanStr(branding.serviceAreas, DEFAULTS.branding.serviceAreas);
     if (areaTextEl) {
         areaTextEl.textContent = `Proudly serving homeowners and businesses across ${areasRaw}.`;
     }
@@ -377,33 +505,36 @@ function applyHeroAndToggles(hero, branding) {
     const primaryBtn = document.getElementById("hero-primary-cta");
     const secondaryBtn = document.getElementById("hero-secondary-cta");
     const heroEl = document.getElementById("top");
+    const heroImgEl = document.getElementById("hero-bg-img");
 
-    if (taglineEl) taglineEl.textContent = cleanStr(branding.tagline, FALLBACK_DATA.branding.tagline);
-    if (whiteEl) whiteEl.textContent = cleanStr(hero.heroWhite, FALLBACK_DATA.hero.heroWhite);
-    if (accentEl) accentEl.textContent = cleanStr(hero.heroYellow, FALLBACK_DATA.hero.heroYellow);
-    if (descEl) descEl.textContent = cleanStr(hero.heroDesc, FALLBACK_DATA.hero.heroDesc);
+    if (taglineEl) taglineEl.textContent = cleanStr(branding.tagline, DEFAULTS.branding.tagline);
+    if (whiteEl) whiteEl.textContent = cleanStr(hero.heroWhite, DEFAULTS.hero.heroWhite);
+    if (accentEl) accentEl.textContent = cleanStr(hero.heroYellow, DEFAULTS.hero.heroYellow);
+    if (descEl) descEl.textContent = cleanStr(hero.heroDesc, DEFAULTS.hero.heroDesc);
 
-    const telDigits = formatTelDigits(cleanStr(branding.phone, FALLBACK_DATA.branding.phone)) || "5550192834";
+    const telDigits = formatTelDigits(cleanStr(branding.phone, DEFAULTS.branding.phone)) || "5550192834";
     if (primaryBtn) {
-        primaryBtn.textContent = cleanStr(hero.primaryCtaLabel, FALLBACK_DATA.hero.primaryCtaLabel);
+        primaryBtn.textContent = cleanStr(hero.primaryCtaLabel, DEFAULTS.hero.primaryCtaLabel);
         const rawHref = cleanStr(hero.primaryCtaHref, `tel:${telDigits}`);
         primaryBtn.href = isSafeUrl(rawHref) ? rawHref : `tel:${telDigits}`;
     }
     if (secondaryBtn) {
-        secondaryBtn.textContent = cleanStr(hero.secondaryCtaLabel, FALLBACK_DATA.hero.secondaryCtaLabel);
-        const rawHref = cleanStr(hero.secondaryCtaHref, FALLBACK_DATA.hero.secondaryCtaHref);
+        secondaryBtn.textContent = cleanStr(hero.secondaryCtaLabel, DEFAULTS.hero.secondaryCtaLabel);
+        const rawHref = cleanStr(hero.secondaryCtaHref, DEFAULTS.hero.secondaryCtaHref);
         secondaryBtn.href = isSafeUrl(rawHref) ? rawHref : "#services";
     }
 
-    if (heroEl) {
-        const bgUrl = cleanStr(hero.heroBg, "");
+    if (heroImgEl) {
+        const bgUrl = cleanStr(hero.heroBg, DEFAULTS.hero.heroBg);
         if (bgUrl && isSafeUrl(bgUrl)) {
-            heroEl.style.backgroundImage = `url('${bgUrl.replace(/'/g, "%27")}')`;
-        } else {
-            heroEl.style.backgroundImage = "";
+            heroImgEl.src = bgUrl;
+            heroImgEl.alt = cleanStr(hero.heroAlt, DEFAULTS.hero.heroAlt);
+            heroImgEl.hidden = false;
         }
+    }
+    if (heroEl) {
         const op = Number(hero.heroOpacity);
-        const safeOp = Number.isFinite(op) ? Math.max(0, Math.min(100, op)) : 80;
+        const safeOp = Number.isFinite(op) ? Math.max(0, Math.min(100, op)) : DEFAULTS.hero.heroOpacity;
         heroEl.style.setProperty("--hero-overlay-alpha", (safeOp / 100).toFixed(2));
     }
 
@@ -566,12 +697,28 @@ function renderServices(servicesRaw) {
 
     const active = sortByOrder(Array.isArray(servicesRaw) ? servicesRaw : [])
         .filter((s) => s && s.active !== false && (s.title || s.description));
-    const items = active.length > 0 ? active : FALLBACK_DATA.services;
+    const items = active.length > 0 ? active : DEFAULTS.services;
 
     list.replaceChildren(
-        ...items.map((service) => {
+        ...items.map((service, idx) => {
             const card = document.createElement("div");
             card.className = "service-card";
+
+            const fallbackSvc = DEFAULTS.services[idx % DEFAULTS.services.length];
+            const imgUrl = cleanStr(service.imageUrl, fallbackSvc ? fallbackSvc.imageUrl : "");
+            if (imgUrl && isSafeUrl(imgUrl)) {
+                const media = document.createElement("div");
+                media.className = "service-card-media";
+                const img = document.createElement("img");
+                img.src = imgUrl;
+                img.alt = cleanStr(service.alt, cleanStr(service.title, "Plumbing service"));
+                img.loading = "lazy";
+                media.appendChild(img);
+                card.appendChild(media);
+            }
+
+            const body = document.createElement("div");
+            body.className = "service-card-body";
 
             const head = document.createElement("div");
             head.className = "service-card-head";
@@ -589,7 +736,8 @@ function renderServices(servicesRaw) {
             const p = document.createElement("p");
             p.textContent = cleanStr(service.description, "");
 
-            card.append(head, p);
+            body.append(head, p);
+            card.appendChild(body);
             return card;
         })
     );
@@ -600,17 +748,9 @@ function renderGallery(galleryRaw) {
     const filterBar = document.getElementById("gallery-filter-bar");
     if (!grid || !filterBar) return;
 
-    const photos = sortByOrder(Array.isArray(galleryRaw) ? galleryRaw : [])
+    const remotePhotos = sortByOrder(Array.isArray(galleryRaw) ? galleryRaw : [])
         .filter((g) => g && g.active !== false && cleanStr(g.imageUrl, "") && isSafeUrl(g.imageUrl));
-
-    if (photos.length === 0) {
-        filterBar.replaceChildren();
-        const note = document.createElement("div");
-        note.className = "empty-note";
-        note.textContent = "Project photos will appear here once added in the site manager.";
-        grid.replaceChildren(note);
-        return;
-    }
+    const photos = remotePhotos.length > 0 ? remotePhotos : DEFAULTS.gallery;
 
     const categories = ["All", ...new Set(photos.map((p) => cleanStr(p.category, "Plumbing")))];
     let activeCategory = "All";
@@ -619,6 +759,7 @@ function renderGallery(galleryRaw) {
     const tiles = photos.map((photo) => {
         const cat = cleanStr(photo.category, "Plumbing");
         const title = cleanStr(photo.title, cat);
+        const desc = cleanStr(photo.description, "");
         const stage = cleanStr(photo.stage, "");
 
         const tile = document.createElement("figure");
@@ -626,21 +767,36 @@ function renderGallery(galleryRaw) {
         tile.dataset.category = cat;
         tile.tabIndex = 0;
 
+        const imgWrap = document.createElement("div");
+        imgWrap.className = "photo-tile-img-wrap";
+
         const img = document.createElement("img");
         img.src = photo.imageUrl;
-        img.alt = title;
+        img.alt = cleanStr(photo.alt, title);
         img.loading = "lazy";
-        tile.appendChild(img);
+        imgWrap.appendChild(img);
 
         const badge = document.createElement("span");
         badge.className = "tag-badge";
         badge.textContent = stage ? `${cat} · ${stage}` : cat;
-        tile.appendChild(badge);
+        imgWrap.appendChild(badge);
+        tile.appendChild(imgWrap);
 
-        if (title) {
+        if (title || desc) {
             const cap = document.createElement("figcaption");
             cap.className = "photo-tile-caption";
-            cap.textContent = title;
+            if (title) {
+                const tEl = document.createElement("span");
+                tEl.className = "photo-tile-title";
+                tEl.textContent = title;
+                cap.appendChild(tEl);
+            }
+            if (desc) {
+                const dEl = document.createElement("span");
+                dEl.className = "photo-tile-desc";
+                dEl.textContent = desc;
+                cap.appendChild(dEl);
+            }
             tile.appendChild(cap);
         }
 
@@ -703,7 +859,7 @@ function renderGallery(galleryRaw) {
         const stage = cleanStr(item.stage, "");
 
         lbImg.src = item.imageUrl;
-        lbImg.alt = cleanStr(item.title, cat);
+        lbImg.alt = cleanStr(item.alt, cleanStr(item.title, cat));
         lbCounter.textContent = `${lbIndex + 1} / ${visiblePhotos.length}`;
         lbCat.textContent = cat;
         if (stage) {
@@ -712,7 +868,7 @@ function renderGallery(galleryRaw) {
         } else {
             lbStage.hidden = true;
         }
-        lbCap.textContent = cleanStr(item.title, "");
+        lbCap.textContent = [cleanStr(item.title, ""), cleanStr(item.description, "")].filter(Boolean).join(" — ");
         const multi = visiblePhotos.length > 1;
         lbPrev.hidden = !multi;
         lbNext.hidden = !multi;
@@ -751,7 +907,7 @@ function renderReviews(reviewsRaw) {
 
     const active = sortByOrder(Array.isArray(reviewsRaw) ? reviewsRaw : [])
         .filter((r) => r && r.active !== false && r.quote);
-    const items = active.length > 0 ? active : FALLBACK_DATA.reviews;
+    const items = active.length > 0 ? active : DEFAULTS.reviews;
 
     track.replaceChildren(
         ...items.map((rev) => {
@@ -814,7 +970,7 @@ function renderFaqs(faqsRaw) {
 
     const active = sortByOrder(Array.isArray(faqsRaw) ? faqsRaw : [])
         .filter((f) => f && f.active !== false && f.question && f.answer);
-    const items = active.length > 0 ? active : FALLBACK_DATA.faqs;
+    const items = active.length > 0 ? active : DEFAULTS.faqs;
 
     list.replaceChildren(
         ...items.map((faq, idx) => {
@@ -880,19 +1036,20 @@ function initDrawer() {
 async function init() {
     initDrawer();
 
-    let data = structuredClone(FALLBACK_DATA);
+    let data = structuredClone(DEFAULTS);
 
     try {
         const snap = await getDoc(doc(db, "sites", SITE_ID, "content", "data"));
         if (snap.exists()) {
             const remote = snap.data() || {};
             data = {
-                branding: { ...FALLBACK_DATA.branding, ...(remote.branding || {}) },
+                theme: { ...DEFAULTS.theme, ...(remote.theme || {}) },
+                branding: { ...DEFAULTS.branding, ...(remote.branding || {}) },
                 hero: {
-                    ...FALLBACK_DATA.hero,
+                    ...DEFAULTS.hero,
                     ...(remote.hero || {}),
                     sections: {
-                        ...FALLBACK_DATA.hero.sections,
+                        ...DEFAULTS.hero.sections,
                         ...((remote.hero && remote.hero.sections) || {})
                     }
                 },
@@ -905,10 +1062,10 @@ async function init() {
             };
         }
     } catch (err) {
-        console.warn("Could not load Firestore site content; using fallback defaults.", err);
+        console.warn("Could not load Firestore site content; using DEFAULTS.", err);
     }
 
-    applyBrandColors(data.branding);
+    applyTheme(data.theme, data.branding);
     applyBranding(data.branding, data.seo);
     const toggles = applyHeroAndToggles(data.hero, data.branding);
 
