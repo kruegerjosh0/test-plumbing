@@ -1,0 +1,912 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyBBFi6XGAsdENyNGzHlIAjxlcqwGA9f0Cc",
+    authDomain: "kpwebsite-83a6b.firebaseapp.com",
+    projectId: "kpwebsite-83a6b",
+    storageBucket: "kpwebsite-83a6b.firebasestorage.app",
+    messagingSenderId: "489955386353",
+    appId: "1:489955386353:web:57ff0a92fb9dc3bd189a50",
+    measurementId: "G-PV7PNYLMB4"
+};
+
+const SITE_ID = "test-plumbing";
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const FALLBACK_DATA = {
+    branding: {
+        bizName: "Test Plumbing",
+        tagline: "Fast, Honest & Licensed Plumbing",
+        logoUrl: "",
+        colorPrimary: "#ffcc00",
+        colorAccent: "#38bdf8",
+        colorBg: "#111111",
+        phone: "(555) 019-2834",
+        email: "hello@testplumbing.example",
+        address: "123 Main Street, Anytown, USA",
+        serviceAreas: "Greater Metro Area, Northside, Oak Creek, Riverdale, Brookfield",
+        facebookUrl: "",
+        instagramUrl: "",
+        googleReviewUrl: "",
+        bannerActive: false,
+        bannerText: ""
+    },
+    hero: {
+        heroWhite: "Reliable Plumbing.",
+        heroYellow: "Done Right First Time.",
+        heroDesc: "From leaky pipes and clogged drains to water heater replacements and full fixture upgrades, Test Plumbing delivers prompt, clean, and dependable service.",
+        primaryCtaLabel: "Call for Fast Service",
+        primaryCtaHref: "tel:5550192834",
+        secondaryCtaLabel: "Explore Services",
+        secondaryCtaHref: "#services",
+        heroBg: "",
+        heroOpacity: 80,
+        sections: {
+            promoSlider: true,
+            featuredProjects: true,
+            services: true,
+            reviews: true,
+            faqLink: true
+        }
+    },
+    promoSlides: [],
+    services: [
+        {
+            id: "svc-1",
+            active: true,
+            order: 1,
+            icon: "🔧",
+            title: "Leak Detection & Pipe Repair",
+            description: "Fast diagnostics and durable copper, PEX, and PVC repairs for hidden leaks, burst pipes, and shut-off valves."
+        },
+        {
+            id: "svc-2",
+            active: true,
+            order: 2,
+            icon: "🔥",
+            title: "Water Heater Service",
+            description: "Expert repair and installation of tank and tankless water heaters for reliable hot water year-round."
+        },
+        {
+            id: "svc-3",
+            active: true,
+            order: 3,
+            icon: "🚿",
+            title: "Drain Cleaning & Clearing",
+            description: "Thorough clearing of slow or backed-up kitchen, bath, laundry, and main sewer drains without harsh chemicals."
+        },
+        {
+            id: "svc-4",
+            active: true,
+            order: 4,
+            icon: "🚰",
+            title: "Fixtures & Remodels",
+            description: "Clean installation of faucets, toilets, sinks, garbage disposals, sump pumps, and bathroom rough-ins."
+        }
+    ],
+    gallery: [],
+    reviews: [
+        {
+            id: "rev-1",
+            active: true,
+            order: 1,
+            author: "Jordan M.",
+            rating: 5,
+            quote: "Test Plumbing arrived on time, diagnosed our water heater issue in minutes, and had hot water restored the same afternoon. Clean work and fair pricing!"
+        },
+        {
+            id: "rev-2",
+            active: true,
+            order: 2,
+            author: "Sarah K.",
+            rating: 5,
+            quote: "Super responsive when our kitchen sink backed up. They cleared the line thoroughly and left the workspace spotless."
+        },
+        {
+            id: "rev-3",
+            active: true,
+            order: 3,
+            author: "Marcus T.",
+            rating: 5,
+            quote: "Upfront quote with zero surprises. Replaced two outdoor hose bibs and our main shut-off valve cleanly and professionally."
+        },
+        {
+            id: "rev-4",
+            active: true,
+            order: 4,
+            author: "Elena R.",
+            rating: 5,
+            quote: "Honest communication from start to finish. Test Plumbing is our go-to call for any plumbing repair."
+        }
+    ],
+    faqs: [
+        {
+            id: "faq-1",
+            active: true,
+            order: 1,
+            question: "Do you provide upfront estimates before starting work?",
+            answer: "Yes. We inspect the issue, explain your repair or replacement options clearly, and provide a written upfront estimate before any work begins."
+        },
+        {
+            id: "faq-2",
+            active: true,
+            order: 2,
+            question: "What types of water heaters do you service and install?",
+            answer: "We service and install standard gas and electric tank water heaters as well as high-efficiency tankless systems."
+        },
+        {
+            id: "faq-3",
+            active: true,
+            order: 3,
+            question: "Do you handle emergency leaks and burst pipes?",
+            answer: "Yes. Call us directly for urgent shut-off valve, burst pipe, or active leak situations so we can dispatch a technician as quickly as possible."
+        },
+        {
+            id: "faq-4",
+            active: true,
+            order: 4,
+            question: "How do I schedule a plumbing appointment?",
+            answer: "Tap the Call Now or Text Us button at the top of the page and let us know what you need. We will confirm the earliest available arrival window."
+        }
+    ]
+};
+
+function esc(str) {
+    return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function cleanStr(val, fallback = "") {
+    return typeof val === "string" && val.trim() ? val.trim() : fallback;
+}
+
+function isSafeUrl(url) {
+    const s = String(url || "").trim();
+    return /^(https?:\/\/|tel:|sms:|mailto:|#|\.?\/)/i.test(s);
+}
+
+function hexToRgb(hex) {
+    const m = String(hex || "").trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return null;
+    let h = m[1];
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    const num = parseInt(h, 16);
+    return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
+}
+
+function getMonogram(name) {
+    const words = String(name || "TP").trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+    return words[0] ? words[0].slice(0, 2).toUpperCase() : "TP";
+}
+
+function formatTelDigits(phone) {
+    return String(phone || "").replace(/[^\d+]/g, "");
+}
+
+function sortByOrder(list) {
+    return [...list].sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999));
+}
+
+function applyBrandColors(branding) {
+    const root = document.documentElement;
+    const primary = cleanStr(branding.colorPrimary, FALLBACK_DATA.branding.colorPrimary);
+    const accent = cleanStr(branding.colorAccent, FALLBACK_DATA.branding.colorAccent);
+    const bg = cleanStr(branding.colorBg, FALLBACK_DATA.branding.colorBg);
+
+    root.style.setProperty("--primary", primary);
+    root.style.setProperty("--accent", accent);
+    root.style.setProperty("--bg", bg);
+
+    const pRgb = hexToRgb(primary);
+    const aRgb = hexToRgb(accent);
+    if (pRgb) root.style.setProperty("--primary-rgb", pRgb);
+    if (aRgb) root.style.setProperty("--accent-rgb", aRgb);
+}
+
+function applyBranding(branding, seo) {
+    const bizName = cleanStr(branding.bizName, FALLBACK_DATA.branding.bizName);
+    const tagline = cleanStr(branding.tagline, FALLBACK_DATA.branding.tagline);
+    const phone = cleanStr(branding.phone, FALLBACK_DATA.branding.phone);
+    const telDigits = formatTelDigits(phone) || "5550192834";
+    const email = cleanStr(branding.email, FALLBACK_DATA.branding.email);
+    const address = cleanStr(branding.address, FALLBACK_DATA.branding.address);
+    const logoUrl = cleanStr(branding.logoUrl, "");
+    const fbUrl = cleanStr(branding.facebookUrl, "");
+    const igUrl = cleanStr(branding.instagramUrl, "");
+    const googleReviewUrl = cleanStr(branding.googleReviewUrl, "");
+
+    document.title = cleanStr(seo?.pageTitle, `${bizName} | ${tagline}`);
+
+    const brandEl = document.getElementById("header-brand-text");
+    const drawerTitle = document.getElementById("drawer-brand-title");
+    const monogram = document.getElementById("header-logo-monogram");
+    if (brandEl) brandEl.textContent = bizName.toUpperCase();
+    if (drawerTitle) drawerTitle.textContent = bizName;
+    if (monogram) monogram.textContent = getMonogram(bizName);
+
+    const logoImg = document.getElementById("header-logo-img");
+    const logoFallback = document.getElementById("header-logo-fallback");
+    if (logoImg && logoFallback) {
+        if (logoUrl && isSafeUrl(logoUrl)) {
+            logoImg.src = logoUrl;
+            logoImg.alt = `${bizName} logo`;
+            logoImg.hidden = false;
+            logoFallback.hidden = true;
+            logoImg.onerror = () => {
+                logoImg.hidden = true;
+                logoFallback.hidden = false;
+            };
+        } else {
+            logoImg.hidden = true;
+            logoFallback.hidden = false;
+        }
+    }
+
+    // Announcement banner
+    const bannerEl = document.getElementById("header-announcement-banner");
+    const bannerWrap = document.getElementById("header-center-banner");
+    const bannerText = cleanStr(branding.bannerText, "");
+    if (bannerEl && bannerWrap) {
+        if (branding.bannerActive && bannerText) {
+            bannerEl.textContent = bannerText;
+            bannerEl.classList.add("is-visible");
+            bannerWrap.classList.add("has-banner");
+        } else {
+            bannerEl.classList.remove("is-visible");
+            bannerWrap.classList.remove("has-banner");
+        }
+    }
+
+    // Phone & SMS links
+    const headerPhone = document.getElementById("header-phone-link");
+    const headerSms = document.getElementById("header-sms-link");
+    const drawerCta = document.getElementById("drawer-cta-link");
+    const footerPhone = document.getElementById("footer-phone-link");
+    const footerSms = document.getElementById("footer-sms-link");
+
+    if (headerPhone) headerPhone.href = `tel:${telDigits}`;
+    if (headerSms) headerSms.href = `sms:${telDigits}`;
+    if (drawerCta) drawerCta.href = `tel:${telDigits}`;
+    if (footerPhone) {
+        footerPhone.href = `tel:${telDigits}`;
+        footerPhone.textContent = `📞 Call ${phone}`;
+    }
+    if (footerSms) footerSms.href = `sms:${telDigits}`;
+
+    // Email & Address
+    const footerEmail = document.getElementById("footer-email-link");
+    const footerAddr = document.getElementById("footer-address");
+    if (footerEmail) {
+        if (email) {
+            footerEmail.href = `mailto:${email}`;
+            footerEmail.hidden = false;
+        } else {
+            footerEmail.hidden = true;
+        }
+    }
+    if (footerAddr) {
+        footerAddr.textContent = address;
+        footerAddr.hidden = !address;
+    }
+
+    // Social links
+    const fbLink = document.getElementById("header-fb-link");
+    const igLink = document.getElementById("header-ig-link");
+    if (fbLink) {
+        if (fbUrl && isSafeUrl(fbUrl)) {
+            fbLink.href = fbUrl;
+            fbLink.hidden = false;
+        } else {
+            fbLink.hidden = true;
+        }
+    }
+    if (igLink) {
+        if (igUrl && isSafeUrl(igUrl)) {
+            igLink.href = igUrl;
+            igLink.hidden = false;
+        } else {
+            igLink.hidden = true;
+        }
+    }
+
+    // Google Review URL
+    const reviewsGoogleBtn = document.getElementById("reviews-google-btn");
+    const footerReviewBtn = document.getElementById("footer-review-btn");
+    [reviewsGoogleBtn, footerReviewBtn].forEach((btn) => {
+        if (!btn) return;
+        if (googleReviewUrl && isSafeUrl(googleReviewUrl)) {
+            btn.href = googleReviewUrl;
+            btn.hidden = false;
+        } else {
+            btn.hidden = true;
+        }
+    });
+
+    // Service areas
+    const areaTextEl = document.getElementById("service-area-text");
+    const areaChipsEl = document.getElementById("service-area-chips");
+    const areasRaw = cleanStr(branding.serviceAreas, FALLBACK_DATA.branding.serviceAreas);
+    if (areaTextEl) {
+        areaTextEl.textContent = `Proudly serving homeowners and businesses across ${areasRaw}.`;
+    }
+    if (areaChipsEl) {
+        const towns = areasRaw.split(",").map((t) => t.trim()).filter(Boolean);
+        areaChipsEl.replaceChildren(
+            ...towns.map((town) => {
+                const chip = document.createElement("span");
+                chip.className = "area-town-chip";
+                chip.textContent = town;
+                return chip;
+            })
+        );
+    }
+
+    // Copyright
+    const yearEl = document.getElementById("year-copy");
+    const copyEl = document.getElementById("footer-copyright");
+    const year = new Date().getFullYear();
+    if (copyEl) {
+        copyEl.innerHTML = `&copy; <span id="year-copy">${year}</span> ${esc(bizName)}. All rights reserved.`;
+    } else if (yearEl) {
+        yearEl.textContent = String(year);
+    }
+}
+
+function applyHeroAndToggles(hero, branding) {
+    const taglineEl = document.getElementById("hero-tagline");
+    const whiteEl = document.getElementById("hero-title-white");
+    const accentEl = document.getElementById("hero-title-accent");
+    const descEl = document.getElementById("hero-desc");
+    const primaryBtn = document.getElementById("hero-primary-cta");
+    const secondaryBtn = document.getElementById("hero-secondary-cta");
+    const heroEl = document.getElementById("top");
+
+    if (taglineEl) taglineEl.textContent = cleanStr(branding.tagline, FALLBACK_DATA.branding.tagline);
+    if (whiteEl) whiteEl.textContent = cleanStr(hero.heroWhite, FALLBACK_DATA.hero.heroWhite);
+    if (accentEl) accentEl.textContent = cleanStr(hero.heroYellow, FALLBACK_DATA.hero.heroYellow);
+    if (descEl) descEl.textContent = cleanStr(hero.heroDesc, FALLBACK_DATA.hero.heroDesc);
+
+    const telDigits = formatTelDigits(cleanStr(branding.phone, FALLBACK_DATA.branding.phone)) || "5550192834";
+    if (primaryBtn) {
+        primaryBtn.textContent = cleanStr(hero.primaryCtaLabel, FALLBACK_DATA.hero.primaryCtaLabel);
+        const rawHref = cleanStr(hero.primaryCtaHref, `tel:${telDigits}`);
+        primaryBtn.href = isSafeUrl(rawHref) ? rawHref : `tel:${telDigits}`;
+    }
+    if (secondaryBtn) {
+        secondaryBtn.textContent = cleanStr(hero.secondaryCtaLabel, FALLBACK_DATA.hero.secondaryCtaLabel);
+        const rawHref = cleanStr(hero.secondaryCtaHref, FALLBACK_DATA.hero.secondaryCtaHref);
+        secondaryBtn.href = isSafeUrl(rawHref) ? rawHref : "#services";
+    }
+
+    if (heroEl) {
+        const bgUrl = cleanStr(hero.heroBg, "");
+        if (bgUrl && isSafeUrl(bgUrl)) {
+            heroEl.style.backgroundImage = `url('${bgUrl.replace(/'/g, "%27")}')`;
+        } else {
+            heroEl.style.backgroundImage = "";
+        }
+        const op = Number(hero.heroOpacity);
+        const safeOp = Number.isFinite(op) ? Math.max(0, Math.min(100, op)) : 80;
+        heroEl.style.setProperty("--hero-overlay-alpha", (safeOp / 100).toFixed(2));
+    }
+
+    // Section toggles
+    const s = hero.sections || {};
+    const toggles = {
+        promo: s.promoSlider !== false,
+        services: s.services !== false,
+        gallery: s.featuredProjects !== false,
+        reviews: s.reviews !== false,
+        faqs: s.faqLink !== false && s.faqs !== false
+    };
+
+    const sectionMap = {
+        services: document.getElementById("services"),
+        gallery: document.getElementById("gallery"),
+        reviews: document.getElementById("reviews"),
+        faqs: document.getElementById("faqs")
+    };
+
+    Object.entries(sectionMap).forEach(([key, el]) => {
+        if (el) el.hidden = !toggles[key];
+        document.querySelectorAll(`[data-nav-section="${key}"]`).forEach((link) => {
+            link.hidden = !toggles[key];
+        });
+    });
+
+    return toggles;
+}
+
+// PROMO BANNERS (0 / 1 / 2+ SMART SLIDE BEHAVIOR)
+function renderPromoCarousel(slidesRaw, enabled) {
+    const carousel = document.getElementById("seasonal-promo-carousel");
+    const slidesMount = document.getElementById("promo-slides-mount");
+    const dotsMount = document.getElementById("promo-dots-mount");
+    const prevBtn = document.getElementById("promo-prev-btn");
+    const nextBtn = document.getElementById("promo-next-btn");
+    if (!carousel || !slidesMount || !dotsMount) return;
+
+    const activeSlides = enabled
+        ? sortByOrder(Array.isArray(slidesRaw) ? slidesRaw : [])
+            .filter((s) => s && s.active !== false && (s.headline || s.badge || s.subtext))
+        : [];
+
+    if (activeSlides.length === 0) {
+        carousel.hidden = true;
+        slidesMount.replaceChildren();
+        dotsMount.replaceChildren();
+        return;
+    }
+
+    carousel.hidden = false;
+    slidesMount.replaceChildren();
+    dotsMount.replaceChildren();
+
+    const hasMultiple = activeSlides.length > 1;
+    if (prevBtn) prevBtn.hidden = !hasMultiple;
+    if (nextBtn) nextBtn.hidden = !hasMultiple;
+    dotsMount.hidden = !hasMultiple;
+
+    let currentIndex = 0;
+    let timer = null;
+
+    const slideEls = activeSlides.map((slide, idx) => {
+        const el = document.createElement("div");
+        el.className = "promo-slide" + (idx === 0 ? " is-active" : "");
+        const imgUrl = cleanStr(slide.imageUrl, "");
+        if (imgUrl && isSafeUrl(imgUrl)) {
+            el.style.backgroundImage = `url('${imgUrl.replace(/'/g, "%27")}')`;
+        } else {
+            el.style.background = "linear-gradient(135deg, #16191e 0%, #0f1114 100%)";
+        }
+        const op = Number(slide.overlayOpacity);
+        const safeOp = Number.isFinite(op) ? Math.max(0, Math.min(100, op)) : 82;
+        el.style.setProperty("--promo-overlay-alpha", (safeOp / 100).toFixed(2));
+
+        const content = document.createElement("div");
+        content.className = "promo-content";
+
+        if (slide.badge) {
+            const badge = document.createElement("span");
+            badge.className = "promo-badge";
+            badge.textContent = slide.badge;
+            content.appendChild(badge);
+        }
+        if (slide.headline) {
+            const h2 = document.createElement("h2");
+            h2.className = "promo-headline";
+            h2.textContent = slide.headline;
+            content.appendChild(h2);
+        }
+        if (slide.subtext) {
+            const p = document.createElement("p");
+            p.className = "promo-subtext";
+            p.textContent = slide.subtext;
+            content.appendChild(p);
+        }
+        if (slide.ctaLabel) {
+            const a = document.createElement("a");
+            a.className = "promo-cta";
+            a.textContent = slide.ctaLabel;
+            const href = cleanStr(slide.ctaHref, "#top");
+            a.href = isSafeUrl(href) ? href : "#top";
+            content.appendChild(a);
+        }
+
+        el.appendChild(content);
+        slidesMount.appendChild(el);
+        return el;
+    });
+
+    const dotEls = hasMultiple
+        ? activeSlides.map((_, idx) => {
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.className = "promo-dot" + (idx === 0 ? " is-active" : "");
+            dot.setAttribute("aria-label", `Show promotion ${idx + 1}`);
+            dot.addEventListener("click", () => {
+                goTo(idx);
+                startTimer();
+            });
+            dotsMount.appendChild(dot);
+            return dot;
+        })
+        : [];
+
+    function goTo(index) {
+        currentIndex = (index + slideEls.length) % slideEls.length;
+        slideEls.forEach((s, i) => s.classList.toggle("is-active", i === currentIndex));
+        dotEls.forEach((d, i) => d.classList.toggle("is-active", i === currentIndex));
+    }
+
+    function stopTimer() {
+        if (timer) {
+            clearInterval(timer);
+            timer = null;
+        }
+    }
+
+    function startTimer() {
+        stopTimer();
+        if (!hasMultiple) return;
+        timer = setInterval(() => goTo(currentIndex + 1), 6000);
+    }
+
+    if (hasMultiple) {
+        if (prevBtn) prevBtn.onclick = () => { goTo(currentIndex - 1); startTimer(); };
+        if (nextBtn) nextBtn.onclick = () => { goTo(currentIndex + 1); startTimer(); };
+        carousel.addEventListener("mouseenter", stopTimer);
+        carousel.addEventListener("mouseleave", startTimer);
+        carousel.addEventListener("touchstart", stopTimer, { passive: true });
+        carousel.addEventListener("touchend", startTimer, { passive: true });
+        startTimer();
+    }
+}
+
+function renderServices(servicesRaw) {
+    const list = document.getElementById("services-list");
+    if (!list) return;
+
+    const active = sortByOrder(Array.isArray(servicesRaw) ? servicesRaw : [])
+        .filter((s) => s && s.active !== false && (s.title || s.description));
+    const items = active.length > 0 ? active : FALLBACK_DATA.services;
+
+    list.replaceChildren(
+        ...items.map((service) => {
+            const card = document.createElement("div");
+            card.className = "service-card";
+
+            const head = document.createElement("div");
+            head.className = "service-card-head";
+
+            const icon = document.createElement("span");
+            icon.className = "service-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = cleanStr(service.icon, "🔧");
+
+            const h3 = document.createElement("h3");
+            h3.textContent = cleanStr(service.title, "Plumbing Service");
+
+            head.append(icon, h3);
+
+            const p = document.createElement("p");
+            p.textContent = cleanStr(service.description, "");
+
+            card.append(head, p);
+            return card;
+        })
+    );
+}
+
+function renderGallery(galleryRaw) {
+    const grid = document.getElementById("photo-grid");
+    const filterBar = document.getElementById("gallery-filter-bar");
+    if (!grid || !filterBar) return;
+
+    const photos = sortByOrder(Array.isArray(galleryRaw) ? galleryRaw : [])
+        .filter((g) => g && g.active !== false && cleanStr(g.imageUrl, "") && isSafeUrl(g.imageUrl));
+
+    if (photos.length === 0) {
+        filterBar.replaceChildren();
+        const note = document.createElement("div");
+        note.className = "empty-note";
+        note.textContent = "Project photos will appear here once added in the site manager.";
+        grid.replaceChildren(note);
+        return;
+    }
+
+    const categories = ["All", ...new Set(photos.map((p) => cleanStr(p.category, "Plumbing")))];
+    let activeCategory = "All";
+    let visiblePhotos = photos;
+
+    const tiles = photos.map((photo, idx) => {
+        const cat = cleanStr(photo.category, "Plumbing");
+        const title = cleanStr(photo.title, cat);
+        const stage = cleanStr(photo.stage, "");
+
+        const tile = document.createElement("figure");
+        tile.className = "photo-tile";
+        tile.dataset.category = cat;
+        tile.tabIndex = 0;
+
+        const img = document.createElement("img");
+        img.src = photo.imageUrl;
+        img.alt = title;
+        img.loading = "lazy";
+        tile.appendChild(img);
+
+        const badge = document.createElement("span");
+        badge.className = "tag-badge";
+        badge.textContent = stage ? `${cat} · ${stage}` : cat;
+        tile.appendChild(badge);
+
+        if (title) {
+            const cap = document.createElement("figcaption");
+            cap.className = "photo-tile-caption";
+            cap.textContent = title;
+            tile.appendChild(cap);
+        }
+
+        const open = () => openLightbox(photo);
+        tile.addEventListener("click", open);
+        tile.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                open();
+            }
+        });
+
+        return tile;
+    });
+
+    grid.replaceChildren(...tiles);
+
+    if (categories.length > 2) {
+        filterBar.replaceChildren(
+            ...categories.map((cat, idx) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "filter-btn" + (idx === 0 ? " active" : "");
+                btn.textContent = cat;
+                btn.addEventListener("click", () => {
+                    activeCategory = cat;
+                    filterBar.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("active", b === btn));
+                    tiles.forEach((t) => {
+                        t.hidden = activeCategory !== "All" && t.dataset.category !== activeCategory;
+                    });
+                    visiblePhotos = activeCategory === "All"
+                        ? photos
+                        : photos.filter((p) => cleanStr(p.category, "Plumbing") === activeCategory);
+                });
+                return btn;
+            })
+        );
+    } else {
+        filterBar.replaceChildren();
+    }
+
+    // Lightbox wiring
+    const lightbox = document.getElementById("lightbox");
+    const lbImg = document.getElementById("lightbox-img");
+    const lbCounter = document.getElementById("lightbox-counter");
+    const lbCat = document.getElementById("lightbox-cat-pill");
+    const lbStage = document.getElementById("lightbox-stage-pill");
+    const lbCap = document.getElementById("lightbox-caption");
+    const lbPrev = document.getElementById("lightbox-prev");
+    const lbNext = document.getElementById("lightbox-next");
+    const lbClose = document.getElementById("lightbox-close");
+    let lbIndex = 0;
+
+    function showAt(index) {
+        if (!visiblePhotos.length) return;
+        lbIndex = (index + visiblePhotos.length) % visiblePhotos.length;
+        const item = visiblePhotos[lbIndex];
+        const cat = cleanStr(item.category, "Plumbing");
+        const stage = cleanStr(item.stage, "");
+
+        lbImg.src = item.imageUrl;
+        lbImg.alt = cleanStr(item.title, cat);
+        lbCounter.textContent = `${lbIndex + 1} / ${visiblePhotos.length}`;
+        lbCat.textContent = cat;
+        if (stage) {
+            lbStage.textContent = stage;
+            lbStage.hidden = false;
+        } else {
+            lbStage.hidden = true;
+        }
+        lbCap.textContent = cleanStr(item.title, "");
+        const multi = visiblePhotos.length > 1;
+        lbPrev.hidden = !multi;
+        lbNext.hidden = !multi;
+    }
+
+    function openLightbox(photo) {
+        const idx = visiblePhotos.indexOf(photo);
+        showAt(idx >= 0 ? idx : 0);
+        lightbox.hidden = false;
+    }
+
+    function closeLightbox() {
+        lightbox.hidden = true;
+    }
+
+    lbClose.onclick = closeLightbox;
+    lbPrev.onclick = (e) => { e.stopPropagation(); showAt(lbIndex - 1); };
+    lbNext.onclick = (e) => { e.stopPropagation(); showAt(lbIndex + 1); };
+    lightbox.onclick = (e) => {
+        if (e.target === lightbox) closeLightbox();
+    };
+    document.addEventListener("keydown", (e) => {
+        if (lightbox.hidden) return;
+        if (e.key === "Escape") closeLightbox();
+        if (e.key === "ArrowLeft") showAt(lbIndex - 1);
+        if (e.key === "ArrowRight") showAt(lbIndex + 1);
+    });
+}
+
+function renderReviews(reviewsRaw) {
+    const track = document.getElementById("reviews-track");
+    const dotsMount = document.getElementById("reviews-dots");
+    const prevBtn = document.getElementById("reviews-prev-btn");
+    const nextBtn = document.getElementById("reviews-next-btn");
+    if (!track || !dotsMount) return;
+
+    const active = sortByOrder(Array.isArray(reviewsRaw) ? reviewsRaw : [])
+        .filter((r) => r && r.active !== false && r.quote);
+    const items = active.length > 0 ? active : FALLBACK_DATA.reviews;
+
+    track.replaceChildren(
+        ...items.map((rev) => {
+            const card = document.createElement("article");
+            card.className = "review-card";
+
+            const stars = document.createElement("div");
+            stars.className = "review-stars";
+            const count = Math.max(1, Math.min(5, Number(rev.rating) || 5));
+            stars.textContent = "★".repeat(count) + "☆".repeat(5 - count);
+            stars.setAttribute("aria-label", `${count} out of 5 stars`);
+
+            const quote = document.createElement("p");
+            quote.className = "review-quote";
+            quote.textContent = `“${cleanStr(rev.quote, "")}”`;
+
+            const footer = document.createElement("div");
+            footer.className = "review-author";
+
+            const author = document.createElement("span");
+            author.textContent = cleanStr(rev.author, "Verified Customer");
+
+            const source = document.createElement("span");
+            source.className = "review-source";
+            source.textContent = "Google Review";
+
+            footer.append(author, source);
+            card.append(stars, quote, footer);
+            return card;
+        })
+    );
+
+    let currentIdx = 0;
+    const dotEls = items.map((_, idx) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "reviews-dot" + (idx === 0 ? " active" : "");
+        dot.setAttribute("aria-label", `View review ${idx + 1}`);
+        dot.addEventListener("click", () => scrollToReview(idx));
+        return dot;
+    });
+    dotsMount.replaceChildren(...dotEls);
+
+    function scrollToReview(idx) {
+        currentIdx = (idx + items.length) % items.length;
+        const card = track.children[currentIdx];
+        if (card) {
+            track.scrollTo({ left: card.offsetLeft - track.offsetLeft, behavior: "smooth" });
+        }
+        dotEls.forEach((d, i) => d.classList.toggle("active", i === currentIdx));
+    }
+
+    if (prevBtn) prevBtn.onclick = () => scrollToReview(currentIdx - 1);
+    if (nextBtn) nextBtn.onclick = () => scrollToReview(currentIdx + 1);
+}
+
+function renderFaqs(faqsRaw) {
+    const list = document.getElementById("faq-list");
+    if (!list) return;
+
+    const active = sortByOrder(Array.isArray(faqsRaw) ? faqsRaw : [])
+        .filter((f) => f && f.active !== false && f.question && f.answer);
+    const items = active.length > 0 ? active : FALLBACK_DATA.faqs;
+
+    list.replaceChildren(
+        ...items.map((faq, idx) => {
+            const item = document.createElement("div");
+            item.className = "faq-item" + (idx === 0 ? " is-open" : "");
+
+            const trigger = document.createElement("button");
+            trigger.type = "button";
+            trigger.className = "faq-trigger";
+            trigger.setAttribute("aria-expanded", idx === 0 ? "true" : "false");
+
+            const qSpan = document.createElement("span");
+            qSpan.textContent = faq.question;
+
+            const icon = document.createElement("span");
+            icon.className = "faq-icon";
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = "+";
+
+            trigger.append(qSpan, icon);
+
+            const panel = document.createElement("div");
+            panel.className = "faq-panel";
+            panel.textContent = faq.answer;
+
+            trigger.addEventListener("click", () => {
+                const isOpen = item.classList.toggle("is-open");
+                trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+            });
+
+            item.append(trigger, panel);
+            return item;
+        })
+    );
+}
+
+function initDrawer() {
+    const menuBtn = document.getElementById("header-menu-btn");
+    const closeBtn = document.getElementById("site-nav-drawer-close");
+    const drawer = document.getElementById("site-nav-drawer");
+    const backdrop = document.getElementById("site-nav-backdrop");
+    if (!menuBtn || !drawer || !backdrop) return;
+
+    function setOpen(open) {
+        drawer.classList.toggle("is-open", open);
+        backdrop.classList.toggle("is-open", open);
+        backdrop.hidden = !open;
+        drawer.setAttribute("aria-hidden", open ? "false" : "true");
+        menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    menuBtn.addEventListener("click", () => setOpen(true));
+    if (closeBtn) closeBtn.addEventListener("click", () => setOpen(false));
+    backdrop.addEventListener("click", () => setOpen(false));
+    drawer.querySelectorAll("a").forEach((a) => {
+        a.addEventListener("click", () => setOpen(false));
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && drawer.classList.contains("is-open")) setOpen(false);
+    });
+}
+
+async function init() {
+    initDrawer();
+
+    // Render clean Test Plumbing fallbacks immediately so first paint is never blank
+    let data = structuredClone(FALLBACK_DATA);
+
+    try {
+        const snap = await getDoc(doc(db, "sites", SITE_ID, "content", "data"));
+        if (snap.exists()) {
+            const remote = snap.data() || {};
+            data = {
+                branding: { ...FALLBACK_DATA.branding, ...(remote.branding || {}) },
+                hero: {
+                    ...FALLBACK_DATA.hero,
+                    ...(remote.hero || {}),
+                    sections: {
+                        ...FALLBACK_DATA.hero.sections,
+                        ...((remote.hero && remote.hero.sections) || {})
+                    }
+                },
+                seo: remote.seo || {},
+                promoSlides: Array.isArray(remote.promoSlides) ? remote.promoSlides : [],
+                services: Array.isArray(remote.services) ? remote.services : [],
+                gallery: Array.isArray(remote.gallery) ? remote.gallery : [],
+                reviews: Array.isArray(remote.reviews) ? remote.reviews : [],
+                faqs: Array.isArray(remote.faqs) ? remote.faqs : []
+            };
+        }
+    } catch (err) {
+        console.warn("Could not load Firestore site content; using fallback defaults.", err);
+    }
+
+    applyBrandColors(data.branding);
+    applyBranding(data.branding, data.seo);
+    const toggles = applyHeroAndToggles(data.hero, data.branding);
+
+    renderPromoCarousel(data.promoSlides, toggles.promo);
+    renderServices(data.services);
+    renderGallery(data.gallery);
+    renderReviews(data.reviews);
+    renderFaqs(data.faqs);
+}
+
+init();
