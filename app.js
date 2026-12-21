@@ -21,9 +21,9 @@ const FALLBACK_DATA = {
         bizName: "Test Plumbing",
         tagline: "Fast, Honest & Licensed Plumbing",
         logoUrl: "",
-        colorPrimary: "#ffcc00",
+        colorPrimary: "#0ea5e9",
         colorAccent: "#38bdf8",
-        colorBg: "#111111",
+        colorBg: "#0f1419",
         phone: "(555) 019-2834",
         email: "hello@testplumbing.example",
         address: "123 Main Street, Anytown, USA",
@@ -149,7 +149,7 @@ const FALLBACK_DATA = {
             active: true,
             order: 4,
             question: "How do I schedule a plumbing appointment?",
-            answer: "Tap the Call Now or Text Us button at the top of the page and let us know what you need. We will confirm the earliest available arrival window."
+            answer: "Tap the Call or Text button at the top of the page and let us know what you need. We will confirm the earliest available arrival window."
         }
     ]
 };
@@ -168,7 +168,7 @@ function cleanStr(val, fallback = "") {
 
 function isSafeUrl(url) {
     const s = String(url || "").trim();
-    return /^(https?:\/\/|tel:|sms:|mailto:|#|\.?\/)/i.test(s);
+    return /^(https?:\/\/|tel:|sms:|mailto:|#|\.?\.?\/)/i.test(s);
 }
 
 function hexToRgb(hex) {
@@ -196,18 +196,22 @@ function sortByOrder(list) {
 
 function applyBrandColors(branding) {
     const root = document.documentElement;
-    const primary = cleanStr(branding.colorPrimary, FALLBACK_DATA.branding.colorPrimary);
-    const accent = cleanStr(branding.colorAccent, FALLBACK_DATA.branding.colorAccent);
+    const accent = cleanStr(branding.colorPrimary, FALLBACK_DATA.branding.colorPrimary);
+    const accentHover = cleanStr(branding.colorAccent, FALLBACK_DATA.branding.colorAccent);
     const bg = cleanStr(branding.colorBg, FALLBACK_DATA.branding.colorBg);
 
-    root.style.setProperty("--primary", primary);
     root.style.setProperty("--accent", accent);
+    root.style.setProperty("--accent-hover", accentHover);
+    root.style.setProperty("--primary", accent);
     root.style.setProperty("--bg", bg);
 
-    const pRgb = hexToRgb(primary);
     const aRgb = hexToRgb(accent);
-    if (pRgb) root.style.setProperty("--primary-rgb", pRgb);
-    if (aRgb) root.style.setProperty("--accent-rgb", aRgb);
+    const hRgb = hexToRgb(accentHover);
+    if (aRgb) {
+        root.style.setProperty("--accent-rgb", aRgb);
+        root.style.setProperty("--primary-rgb", aRgb);
+    }
+    if (hRgb) root.style.setProperty("--accent-hover-rgb", hRgb);
 }
 
 function applyBranding(branding, seo) {
@@ -222,7 +226,13 @@ function applyBranding(branding, seo) {
     const igUrl = cleanStr(branding.instagramUrl, "");
     const googleReviewUrl = cleanStr(branding.googleReviewUrl, "");
 
-    document.title = cleanStr(seo?.pageTitle, `${bizName} | ${tagline}`);
+    const isHome = Boolean(document.getElementById("hero-title-white"));
+    if (isHome) {
+        document.title = cleanStr(seo?.pageTitle, `${bizName} | ${tagline}`);
+    } else {
+        const pagePrefix = document.title.split("|")[0].trim();
+        document.title = `${pagePrefix} | ${bizName}`;
+    }
 
     const brandEl = document.getElementById("header-brand-text");
     const drawerTitle = document.getElementById("drawer-brand-title");
@@ -269,15 +279,14 @@ function applyBranding(branding, seo) {
     const headerSms = document.getElementById("header-sms-link");
     const drawerCta = document.getElementById("drawer-cta-link");
     const footerPhone = document.getElementById("footer-phone-link");
+    const footerPhoneLabel = document.getElementById("footer-phone-label");
     const footerSms = document.getElementById("footer-sms-link");
 
     if (headerPhone) headerPhone.href = `tel:${telDigits}`;
     if (headerSms) headerSms.href = `sms:${telDigits}`;
     if (drawerCta) drawerCta.href = `tel:${telDigits}`;
-    if (footerPhone) {
-        footerPhone.href = `tel:${telDigits}`;
-        footerPhone.textContent = `📞 Call ${phone}`;
-    }
+    if (footerPhone) footerPhone.href = `tel:${telDigits}`;
+    if (footerPhoneLabel) footerPhoneLabel.textContent = `Call ${phone}`;
     if (footerSms) footerSms.href = `sms:${telDigits}`;
 
     // Email & Address
@@ -296,25 +305,29 @@ function applyBranding(branding, seo) {
         footerAddr.hidden = !address;
     }
 
-    // Social links
-    const fbLink = document.getElementById("header-fb-link");
-    const igLink = document.getElementById("header-ig-link");
-    if (fbLink) {
+    // Social links (header + footer)
+    const fbLinks = [document.getElementById("header-fb-link"), document.getElementById("footer-fb-link")];
+    const igLinks = [document.getElementById("header-ig-link"), document.getElementById("footer-ig-link")];
+
+    fbLinks.forEach((el) => {
+        if (!el) return;
         if (fbUrl && isSafeUrl(fbUrl)) {
-            fbLink.href = fbUrl;
-            fbLink.hidden = false;
+            el.href = fbUrl;
+            el.hidden = false;
         } else {
-            fbLink.hidden = true;
+            el.hidden = true;
         }
-    }
-    if (igLink) {
+    });
+
+    igLinks.forEach((el) => {
+        if (!el) return;
         if (igUrl && isSafeUrl(igUrl)) {
-            igLink.href = igUrl;
-            igLink.hidden = false;
+            el.href = igUrl;
+            el.hidden = false;
         } else {
-            igLink.hidden = true;
+            el.hidden = true;
         }
-    }
+    });
 
     // Google Review URL
     const reviewsGoogleBtn = document.getElementById("reviews-google-btn");
@@ -329,7 +342,7 @@ function applyBranding(branding, seo) {
         }
     });
 
-    // Service areas
+    // Service areas (areas/index.html)
     const areaTextEl = document.getElementById("service-area-text");
     const areaChipsEl = document.getElementById("service-area-chips");
     const areasRaw = cleanStr(branding.serviceAreas, FALLBACK_DATA.branding.serviceAreas);
@@ -349,13 +362,10 @@ function applyBranding(branding, seo) {
     }
 
     // Copyright
-    const yearEl = document.getElementById("year-copy");
     const copyEl = document.getElementById("footer-copyright");
     const year = new Date().getFullYear();
     if (copyEl) {
         copyEl.innerHTML = `&copy; <span id="year-copy">${year}</span> ${esc(bizName)}. All rights reserved.`;
-    } else if (yearEl) {
-        yearEl.textContent = String(year);
     }
 }
 
@@ -464,7 +474,7 @@ function renderPromoCarousel(slidesRaw, enabled) {
         if (imgUrl && isSafeUrl(imgUrl)) {
             el.style.backgroundImage = `url('${imgUrl.replace(/'/g, "%27")}')`;
         } else {
-            el.style.background = "linear-gradient(135deg, #16191e 0%, #0f1114 100%)";
+            el.style.background = "linear-gradient(135deg, #131b26 0%, #0d1218 100%)";
         }
         const op = Number(slide.overlayOpacity);
         const safeOp = Number.isFinite(op) ? Math.max(0, Math.min(100, op)) : 82;
@@ -606,7 +616,7 @@ function renderGallery(galleryRaw) {
     let activeCategory = "All";
     let visiblePhotos = photos;
 
-    const tiles = photos.map((photo, idx) => {
+    const tiles = photos.map((photo) => {
         const cat = cleanStr(photo.category, "Plumbing");
         const title = cleanStr(photo.title, cat);
         const stage = cleanStr(photo.stage, "");
@@ -674,6 +684,7 @@ function renderGallery(galleryRaw) {
 
     // Lightbox wiring
     const lightbox = document.getElementById("lightbox");
+    if (!lightbox) return;
     const lbImg = document.getElementById("lightbox-img");
     const lbCounter = document.getElementById("lightbox-counter");
     const lbCat = document.getElementById("lightbox-cat-pill");
@@ -869,7 +880,6 @@ function initDrawer() {
 async function init() {
     initDrawer();
 
-    // Render clean Test Plumbing fallbacks immediately so first paint is never blank
     let data = structuredClone(FALLBACK_DATA);
 
     try {
