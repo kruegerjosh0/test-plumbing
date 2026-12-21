@@ -24,7 +24,7 @@ const db = getFirestore(app);
 const DEFAULTS = {
     theme: {
         accentColor: "#2563EB",
-        accentHover: "#38BDF8",
+        accentHover: "#3B82F6",
         bgColor: "#0F172A",
         cardColor: "#1E293B",
         textColor: "#F8FAFC",
