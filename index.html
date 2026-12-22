@@ -12,9 +12,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link id="dynamic-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap">
     <link rel="stylesheet" href="./styles.css">
+    <style>html.layout-prehydrate body{opacity:0;}body{transition:opacity 0.18s ease;}</style>
+    <script>(function(){var valid={"trade-bold":1,"industrial-grid":1,"salon-soft":1,"modern-clean":1,"voltage-sharp":1,"climate-split":1,"heavy-slate":1,"earth-organic":1,"chrome-sleek":1,"craft-block":1};var q=new URLSearchParams(window.location.search).get("layout");var ls=(q&&valid[q])?q:"";var cached=null;try{var raw=localStorage.getItem("siteData_test-plumbing");if(raw){cached=JSON.parse(raw);if(!ls&&cached){var cl=cached.layoutStyle||(cached.theme&&cached.theme.layoutStyle);if(cl&&valid[cl])ls=cl}}}catch(e){}window.__RESOLVED_LAYOUT=ls||"trade-bold";window.__CACHED_SITE_DATA=cached;window.__revealLayout=function(){document.documentElement.classList.remove("layout-prehydrate")};if(!cached&&!q){document.documentElement.classList.add("layout-prehydrate");setTimeout(window.__revealLayout,2000)}})();</script>
 </head>
 <body class="btn-solid">
-    <script>(function(){try{var raw=localStorage.getItem("siteData_test-plumbing");if(raw){var c=JSON.parse(raw);var ls=(c&&(c.layoutStyle||(c.theme&&c.theme.layoutStyle)))||"";if(ls)document.body.setAttribute("data-layout",ls)}}catch(e){}})();</script>
+    <script>document.body.setAttribute("data-layout",window.__RESOLVED_LAYOUT||"trade-bold");</script>
     <!-- TWO-TIER STACKED HEADER -->
     <header>
         <div class="header-top-row">
@@ -90,113 +92,7 @@
         <div class="promo-dots" id="promo-dots-mount" role="tablist" aria-label="Promotion slides"></div>
     </section>
 
-    <!-- HERO SECTION -->
-    <section class="hero" id="top">
-        <img
-            id="hero-bg-img"
-            class="hero-bg-img"
-            src=""
-            alt=""
-            loading="eager"
-            hidden
-        >
-        <div class="hero-inner">
-            <span class="hero-tagline" id="hero-tagline">Fast, Honest &amp; Licensed Plumbing</span>
-            <h1>
-                <span class="hero-white" id="hero-title-white">Reliable Plumbing.</span><br>
-                <span class="hero-accent" id="hero-title-accent">Done Right First Time.</span>
-            </h1>
-            <p id="hero-desc">
-                From leaky pipes and clogged drains to water heater replacements and full fixture upgrades, Test Plumbing delivers prompt, clean, and dependable service.
-            </p>
-            <div class="hero-btns">
-                <a href="tel:5550192834" class="btn-primary" id="hero-primary-cta">Call for Fast Service</a>
-                <a href="#services" class="btn-secondary" id="hero-secondary-cta">Explore Services</a>
-            </div>
-        </div>
-    </section>
-
-    <!-- TRUST BAR -->
-    <div class="trust-bar" aria-label="Credentials">
-        <div class="trust-bar-inner">
-            <div class="trust-badge">
-                <span class="trust-badge-icon" aria-hidden="true">✓</span>
-                <span>Upfront Written Estimates</span>
-            </div>
-            <div class="trust-badge">
-                <span class="trust-badge-icon" aria-hidden="true">✓</span>
-                <span>Licensed &amp; Insured</span>
-            </div>
-            <div class="trust-badge">
-                <span class="trust-badge-icon" aria-hidden="true">✓</span>
-                <span>Clean, Respectful Technicians</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- SERVICES SECTION -->
-    <section id="services" class="container">
-        <div class="section-title">
-            <h2>Our Services</h2>
-            <div class="underline"></div>
-        </div>
-        <p class="section-intro" id="services-intro" hidden></p>
-        <div id="services-list" class="services-grid">
-            <div class="service-card">
-                <div class="service-card-head">
-                    <span class="service-icon" aria-hidden="true">🔧</span>
-                    <h3>Leak Detection &amp; Pipe Repair</h3>
-                </div>
-                <p>Fast diagnostics and durable copper, PEX, and PVC repairs for hidden leaks, burst pipes, and shut-off valves.</p>
-            </div>
-            <div class="service-card">
-                <div class="service-card-head">
-                    <span class="service-icon" aria-hidden="true">🔥</span>
-                    <h3>Water Heater Service</h3>
-                </div>
-                <p>Expert repair and installation of tank and tankless water heaters for reliable hot water year-round.</p>
-            </div>
-            <div class="service-card">
-                <div class="service-card-head">
-                    <span class="service-icon" aria-hidden="true">🚿</span>
-                    <h3>Drain Cleaning &amp; Clearing</h3>
-                </div>
-                <p>Thorough clearing of slow or backed-up kitchen, bath, laundry, and main sewer drains without harsh chemicals.</p>
-            </div>
-            <div class="service-card">
-                <div class="service-card-head">
-                    <span class="service-icon" aria-hidden="true">🚰</span>
-                    <h3>Fixtures &amp; Remodels</h3>
-                </div>
-                <p>Clean installation of faucets, toilets, sinks, garbage disposals, sump pumps, and bathroom rough-ins.</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- GOOGLE REVIEWS PREVIEW -->
-    <section id="reviews" class="reviews-section" aria-label="Customer Reviews">
-        <div class="reviews-inner">
-            <div class="reviews-header">
-                <h2>What Homeowners Say</h2>
-                <div class="underline"></div>
-            </div>
-
-            <div id="reviews-track" class="reviews-track"></div>
-
-            <div class="reviews-carousel-controls" aria-label="Review navigation">
-                <button type="button" id="reviews-prev-btn" class="reviews-arrow-btn" aria-label="Previous review">&lsaquo;</button>
-                <div id="reviews-dots" class="reviews-dots"></div>
-                <button type="button" id="reviews-next-btn" class="reviews-arrow-btn" aria-label="Next review">&rsaquo;</button>
-            </div>
-
-            <div class="reviews-cta-row" id="reviews-cta-row">
-                <a href="#" target="_blank" rel="noopener" id="reviews-google-btn" class="reviews-google-btn" hidden>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                    <span>Leave a Review on Google</span>
-                </a>
-            </div>
-        </div>
-    </section>
+    <main id="layout-root"></main>
 
     <!-- FOOTER -->
     <footer id="contact">

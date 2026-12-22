@@ -575,7 +575,11 @@ function applyHeroAndToggles(hero, branding, layoutStyle) {
             : (isPlumbingLayout ? DEFAULTS.hero.heroBg : "");
         if (bgUrl && isSafeUrl(bgUrl)) {
             heroImgEl.src = bgUrl;
-            heroImgEl.alt = cleanStr(hero.heroAlt, isPlumbingLayout ? DEFAULTS.hero.heroAlt : cleanStr(branding.bizName, "Hero background"));
+            const rawAlt = cleanStr(hero.heroAlt, "");
+            const safeAlt = rawAlt && (isPlumbingLayout || rawAlt !== DEFAULTS.hero.heroAlt)
+                ? rawAlt
+                : (isPlumbingLayout ? DEFAULTS.hero.heroAlt : cleanStr(branding.bizName, "Hero background"));
+            heroImgEl.alt = safeAlt;
             heroImgEl.hidden = false;
         } else {
             heroImgEl.removeAttribute("src");
@@ -750,6 +754,28 @@ function renderServices(servicesRaw, layoutStyle) {
         .filter((s) => s && s.active !== false && (s.title || s.description));
     const items = active.length > 0 ? active : DEFAULTS.services;
 
+    if (layoutStyle === "salon-soft") {
+        list.replaceChildren(
+            ...items.map((service) => {
+                const li = document.createElement("li");
+                li.className = "service-menu-item";
+                const row = document.createElement("div");
+                row.className = "service-menu-row";
+                const title = document.createElement("strong");
+                title.textContent = cleanStr(service.title, "Service");
+                const tag = document.createElement("span");
+                tag.className = "service-menu-tag";
+                tag.textContent = "By Appointment";
+                row.append(title, tag);
+                const desc = document.createElement("p");
+                desc.textContent = cleanStr(service.description, "");
+                li.append(row, desc);
+                return li;
+            })
+        );
+        return;
+    }
+
     list.replaceChildren(
         ...items.map((service, idx) => {
             const card = document.createElement("div");
@@ -775,15 +801,23 @@ function renderServices(servicesRaw, layoutStyle) {
             const head = document.createElement("div");
             head.className = "service-card-head";
 
-            const icon = document.createElement("span");
-            icon.className = "service-icon";
-            icon.setAttribute("aria-hidden", "true");
-            icon.textContent = cleanStr(service.icon, "✨");
+            if (layoutStyle === "voltage-sharp") {
+                const num = document.createElement("span");
+                num.className = "service-index-num";
+                num.textContent = String(idx + 1).padStart(2, "0");
+                head.appendChild(num);
+            } else {
+                const icon = document.createElement("span");
+                icon.className = "service-icon";
+                icon.setAttribute("aria-hidden", "true");
+                icon.textContent = cleanStr(service.icon, "✨");
+                head.appendChild(icon);
+            }
 
             const h3 = document.createElement("h3");
             h3.textContent = cleanStr(service.title, "Service");
 
-            head.append(icon, h3);
+            head.appendChild(h3);
 
             const p = document.createElement("p");
             p.textContent = cleanStr(service.description, "");
@@ -1158,9 +1192,496 @@ function normalizeRemoteSiteData(remote) {
     };
 }
 
+const VALID_LAYOUT_IDS = new Set([
+    "trade-bold",
+    "industrial-grid",
+    "salon-soft",
+    "modern-clean",
+    "voltage-sharp",
+    "climate-split",
+    "heavy-slate",
+    "earth-organic",
+    "chrome-sleek",
+    "craft-block"
+]);
+
+function getEffectiveLayoutStyle(data) {
+    const q = new URLSearchParams(window.location.search).get("layout");
+    if (q && VALID_LAYOUT_IDS.has(q)) return q;
+    const ls = cleanStr(data?.layoutStyle || data?.theme?.layoutStyle, DEFAULTS.theme.layoutStyle);
+    return VALID_LAYOUT_IDS.has(ls) ? ls : "trade-bold";
+}
+
+function getReviewsHeading(layoutStyle, hero) {
+    const custom = cleanStr(hero?.reviewsHeading, "");
+    if (custom) return custom;
+    if (layoutStyle === "salon-soft") return "What Guests Say";
+    if (layoutStyle === "modern-clean") return "What Facility Managers Say";
+    if (layoutStyle === "chrome-sleek") return "What Vehicle Owners Say";
+    if (layoutStyle === "trade-bold") return "What Homeowners Say";
+    return "What Clients Say";
+}
+
+function escHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function buildReviewsSectionHtml(headingText) {
+    return `
+        <section id="reviews" class="reviews-section" aria-label="Customer Reviews">
+            <div class="reviews-inner">
+                <div class="reviews-header">
+                    <h2>${escHtml(headingText)}</h2>
+                    <div class="underline"></div>
+                </div>
+                <div id="reviews-track" class="reviews-track"></div>
+                <div class="reviews-carousel-controls" aria-label="Review navigation">
+                    <button type="button" id="reviews-prev-btn" class="reviews-arrow-btn" aria-label="Previous review">&lsaquo;</button>
+                    <div id="reviews-dots" class="reviews-dots"></div>
+                    <button type="button" id="reviews-next-btn" class="reviews-arrow-btn" aria-label="Next review">&rsaquo;</button>
+                </div>
+                <div class="reviews-cta-row" id="reviews-cta-row">
+                    <a href="#" target="_blank" rel="noopener" id="reviews-google-btn" class="reviews-google-btn" hidden>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                        <span>Leave a Review on Google</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+    `;
+}
+
+function buildHeroShellHtml(extraRightHtml = "", extraClass = "") {
+    return `
+        <section class="hero ${extraClass}" id="top">
+            <img id="hero-bg-img" class="hero-bg-img" src="" alt="" loading="eager" hidden>
+            <div class="hero-inner ${extraRightHtml ? "hero-split-grid" : ""}">
+                <div class="hero-copy-col">
+                    <span class="hero-tagline" id="hero-tagline"></span>
+                    <h1>
+                        <span class="hero-white" id="hero-title-white"></span><br>
+                        <span class="hero-accent" id="hero-title-accent"></span>
+                    </h1>
+                    <p id="hero-desc"></p>
+                    <div class="hero-btns">
+                        <a href="#contact" class="btn-primary" id="hero-primary-cta">Call Now</a>
+                        <a href="#services" class="btn-secondary" id="hero-secondary-cta">Explore Services</a>
+                    </div>
+                </div>
+                ${extraRightHtml ? `<div class="hero-aside-col">${extraRightHtml}</div>` : ""}
+            </div>
+        </section>
+    `;
+}
+
+function buildGalleryBandHtml(data, layoutStyle, options = {}) {
+    const isPlumbing = layoutStyle === "trade-bold";
+    const remotePhotos = sortByOrder(Array.isArray(data.gallery) ? data.gallery : [])
+        .filter((g) => g && g.active !== false && cleanStr(g.imageUrl, "") && isSafeUrl(g.imageUrl));
+    const photos = remotePhotos.length > 0 ? remotePhotos.slice(0, options.limit || 4) : (isPlumbing ? DEFAULTS.gallery.slice(0, 4) : []);
+    if (!photos.length) return "";
+    const frameClass = options.arched ? "arched-frame" : (options.wide ? "wide-project-card" : "proof-band-card");
+    return `
+        <section id="gallery" class="container layout-gallery-band">
+            <div class="section-title">
+                <h2>${escHtml(options.heading || "Recent Work")}</h2>
+                <div class="underline"></div>
+            </div>
+            <div class="${options.wide ? "wide-project-strip" : "proof-band-grid"}">
+                ${photos.map((p) => `
+                    <figure class="${frameClass}">
+                        <img src="${escHtml(p.imageUrl)}" alt="${escHtml(p.alt || p.title || "Project photo")}" loading="lazy">
+                        <figcaption>
+                            <strong>${escHtml(p.title || p.category || "Project")}</strong>
+                            ${p.description ? `<span>${escHtml(p.description)}</span>` : ""}
+                        </figcaption>
+                    </figure>
+                `).join("")}
+            </div>
+        </section>
+    `;
+}
+
+function buildLayoutStructure(data, layoutStyle) {
+    const root = document.getElementById("layout-root");
+    if (!root) return;
+
+    const b = data.branding || {};
+    const h = data.hero || {};
+    const services = (Array.isArray(data.services) && data.services.length > 0) ? data.services : DEFAULTS.services;
+    const faqs = (Array.isArray(data.faqs) && data.faqs.length > 0) ? data.faqs : DEFAULTS.faqs;
+    const reviewsHtml = buildReviewsSectionHtml(getReviewsHeading(layoutStyle, h));
+    const bizName = cleanStr(b.bizName, DEFAULTS.branding.bizName);
+    const phone = cleanStr(b.phone, DEFAULTS.branding.phone);
+    const telDigits = formatTelDigits(phone) || "5550192834";
+
+    if (layoutStyle === "industrial-grid") {
+        root.innerHTML = `
+            <section class="dispatch-bar" id="top">
+                <div class="dispatch-bar-inner">
+                    <div class="dispatch-meta">
+                        <span class="dispatch-badge">DISPATCH ACTIVE</span>
+                        <h1 class="dispatch-title"><span id="hero-title-white"></span> <span id="hero-title-accent" class="hero-accent"></span></h1>
+                        <p id="hero-desc" class="dispatch-desc"></p>
+                    </div>
+                    <form class="dispatch-zip-form" id="dispatch-zip-form">
+                        <input type="text" id="dispatch-zip-input" maxlength="10" placeholder="Enter ZIP Code" aria-label="ZIP Code">
+                        <button type="submit" class="btn-primary">Check Dispatch</button>
+                        <a href="tel:${escHtml(telDigits)}" id="hero-primary-cta" class="btn-secondary">Call ${escHtml(phone)}</a>
+                    </form>
+                    <div id="dispatch-zip-result" class="dispatch-zip-result" hidden></div>
+                </div>
+            </section>
+            <section id="services" class="container">
+                <div class="section-title"><h2>Service &amp; Repair Matrix</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid task-matrix-grid"></div>
+            </section>
+            <section id="inline-faqs" class="container">
+                <div class="section-title"><h2>Technical FAQs</h2><div class="underline"></div></div>
+                <div class="faq-list">
+                    ${faqs.slice(0, 5).map((f) => `
+                        <details class="faq-item">
+                            <summary>${escHtml(f.question)}</summary>
+                            <div class="faq-answer">${escHtml(f.answer)}</div>
+                        </details>
+                    `).join("")}
+                </div>
+            </section>
+            ${reviewsHtml}
+        `;
+    } else if (layoutStyle === "salon-soft") {
+        const heroPhoto = cleanStr(h.heroBg, "");
+        const menuCategories = ["Featured Services", "Treatments & Care"];
+        root.innerHTML = `
+            <section class="editorial-split" id="top">
+                <div class="editorial-split-inner">
+                    <div class="editorial-copy">
+                        <span class="hero-tagline" id="hero-tagline"></span>
+                        <h1><span class="hero-white" id="hero-title-white"></span> <span class="hero-accent" id="hero-title-accent"></span></h1>
+                        <p id="hero-desc"></p>
+                        <div class="hero-btns">
+                            <a href="${escHtml(cleanStr(data.booking?.url, "#contact"))}" class="btn-primary" id="hero-primary-cta">Book Appointment</a>
+                            <a href="#services" class="btn-secondary" id="hero-secondary-cta">View Service Menu</a>
+                        </div>
+                    </div>
+                    <div class="editorial-media-frame">
+                        ${heroPhoto && isSafeUrl(heroPhoto)
+                            ? `<img id="hero-bg-img" src="${escHtml(heroPhoto)}" alt="${escHtml(bizName)}" loading="eager">`
+                            : `<div class="editorial-placeholder">${escHtml(bizName)}</div>`}
+                    </div>
+                </div>
+            </section>
+            <section id="services" class="container">
+                <div class="section-title"><h2>Service Menu</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div class="salon-menu-wrap">
+                    <div class="salon-menu-category">${escHtml(menuCategories[0])}</div>
+                    <ul id="services-list" class="service-menu-list"></ul>
+                </div>
+            </section>
+            ${reviewsHtml}
+        `;
+    } else if (layoutStyle === "modern-clean") {
+        const walkthroughForm = `
+            <form class="walkthrough-card" id="b2b-walkthrough-form">
+                <h3>Request Facility Walkthrough</h3>
+                <p>Same-week site assessment &amp; custom cleaning scope.</p>
+                <input type="text" required placeholder="Company / Facility Name" aria-label="Company Name">
+                <input type="tel" required placeholder="Work Phone" aria-label="Work Phone">
+                <select aria-label="Facility Type">
+                    <option>Corporate Office</option>
+                    <option>Medical / Clinic</option>
+                    <option>Industrial / Warehouse</option>
+                </select>
+                <button type="submit" class="btn-primary" style="max-width:100%;">Request Walkthrough</button>
+                <div id="b2b-walkthrough-msg" class="form-feedback-msg" hidden></div>
+            </form>
+        `;
+        root.innerHTML = `
+            ${buildHeroShellHtml(walkthroughForm, "hero-b2b")}
+            <section id="facility-types" class="container">
+                <div class="section-title"><h2>Facility Programs</h2><div class="underline"></div></div>
+                <div class="facility-tabs" role="tablist">
+                    <button type="button" class="facility-tab-btn is-active" data-facility="office">Corporate Offices</button>
+                    <button type="button" class="facility-tab-btn" data-facility="medical">Medical &amp; Clinics</button>
+                    <button type="button" class="facility-tab-btn" data-facility="retail">Industrial &amp; Retail</button>
+                </div>
+                <div id="facility-tab-panel" class="facility-tab-panel">
+                    Nightly restroom sanitization, workstation dusting, breakroom care, and high-touch disinfection on a predictable schedule.
+                </div>
+            </section>
+            <section id="services" class="container">
+                <div class="section-title"><h2>Our Services</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid"></div>
+                <div class="frequency-table-wrap">
+                    <table class="frequency-table">
+                        <thead><tr><th>Scope</th><th>Daily</th><th>Weekly</th><th>Monthly</th></tr></thead>
+                        <tbody>
+                            <tr><td>Restrooms &amp; High-Touch Points</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                            <tr><td>Floor Scrubbing &amp; Carpet Care</td><td>—</td><td>✓</td><td>✓</td></tr>
+                            <tr><td>Deep Glass &amp; High Dusting</td><td>—</td><td>—</td><td>✓</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            ${reviewsHtml}
+        `;
+    } else if (layoutStyle === "voltage-sharp") {
+        root.innerHTML = `
+            <div class="voltage-ticker">
+                <span>⚡ 24/7 EMERGENCY DISPATCH</span>
+                <span>•</span>
+                <span>200A PANEL UPGRADES</span>
+                <span>•</span>
+                <span>EV CHARGER READY</span>
+                <span>•</span>
+                <span>CODE-COMPLIANT INSTALLS</span>
+            </div>
+            ${buildHeroShellHtml("", "hero-voltage")}
+            <section id="services" class="container">
+                <div class="section-title"><h2>Electrical Capabilities</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid numbered-index-grid"></div>
+            </section>
+            <div class="compliance-proof-strip">
+                <div class="compliance-proof-inner">
+                    <span>✓ NEC Code Compliant</span>
+                    <span>✓ Master Licensed &amp; Bonded</span>
+                    <span>✓ Thermal Panel Diagnostics</span>
+                    <span>✓ Clean Workmanship Guarantee</span>
+                </div>
+            </div>
+            ${reviewsHtml}
+        `;
+    } else if (layoutStyle === "climate-split") {
+        root.innerHTML = `
+            <section class="climate-split-hero" id="top">
+                <div class="climate-split-grid">
+                    <div class="climate-panel is-heating">
+                        <span class="climate-kicker">🔥 HEATING SYSTEMS</span>
+                        <h1><span class="hero-white" id="hero-title-white"></span></h1>
+                        <p id="hero-desc"></p>
+                        <a href="tel:${escHtml(telDigits)}" id="hero-primary-cta" class="btn-primary">Heating Service</a>
+                    </div>
+                    <div class="climate-panel is-cooling">
+                        <span class="climate-kicker">❄️ COOLING &amp; AIR</span>
+                        <h2 class="climate-cooling-heading"><span class="hero-accent" id="hero-title-accent"></span></h2>
+                        <p>High-efficiency AC tune-ups, heat pumps, and indoor air quality upgrades.</p>
+                        <a href="#services" id="hero-secondary-cta" class="btn-secondary">Cooling Service</a>
+                    </div>
+                </div>
+            </section>
+            <section class="container">
+                <div class="section-title"><h2>Heating vs. Cooling Comparison</h2><div class="underline"></div></div>
+                <div class="climate-compare-grid">
+                    <div class="climate-compare-col"><h3>🔥 Winter Heating</h3><ul><li>Furnace safety &amp; heat exchanger checks</li><li>High-efficiency gas &amp; dual-fuel installs</li><li>Smart thermostat zoning</li></ul></div>
+                    <div class="climate-compare-col"><h3>❄️ Summer Cooling</h3><ul><li>AC coil cleaning &amp; refrigerant balance</li><li>Heat pump &amp; ductless mini-splits</li><li>Whole-home humidity &amp; HEPA filtration</li></ul></div>
+                </div>
+            </section>
+            <section id="services" class="container">
+                <div class="section-title"><h2>Maintenance Plans &amp; Services</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid"></div>
+            </section>
+            ${reviewsHtml}
+        `;
+    } else if (layoutStyle === "heavy-slate") {
+        root.innerHTML = `
+            ${buildHeroShellHtml("", "hero-inspection")}
+            <section class="container">
+                <div class="section-title"><h2>Material &amp; Warranty Spec Timeline</h2><div class="underline"></div></div>
+                <div class="spec-timeline">
+                    <div class="spec-step"><span class="spec-num">01</span><h4>Decking &amp; Tear-Off</h4><p>Full inspection of sheathing and valleys.</p></div>
+                    <div class="spec-step"><span class="spec-num">02</span><h4>Ice &amp; Water Shield</h4><p>Synthetic underlayment &amp; eaves protection.</p></div>
+                    <div class="spec-step"><span class="spec-num">03</span><h4>Architectural Shingles</h4><p>Impact-rated wind-resistant installation.</p></div>
+                    <div class="spec-step"><span class="spec-num">04</span><h4>Final Magnet Sweep</h4><p>Clean yard &amp; written workmanship warranty.</p></div>
+                </div>
+            </section>
+            ${buildGalleryBandHtml(data, layoutStyle, { heading: "Completed Projects", wide: true, limit: 3 })}
+            <section id="services" class="container">
+                <div class="section-title"><h2>Roofing &amp; Exterior Services</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid"></div>
+            </section>
+            ${reviewsHtml}
+        `;
+    } else if (layoutStyle === "earth-organic") {
+        root.innerHTML = `
+            ${buildHeroShellHtml("", "hero-organic")}
+            ${buildGalleryBandHtml(data, layoutStyle, { heading: "Outdoor Spaces", arched: true, limit: 3 })}
+            <section class="container">
+                <div class="section-title"><h2>Seasonal Care Timeline</h2><div class="underline"></div></div>
+                <div class="seasonal-timeline">
+                    <div class="season-pill"><strong>Spring</strong><span>Cleanups &amp; Mulch</span></div>
+                    <div class="season-pill"><strong>Summer</strong><span>Weekly Turf &amp; Edges</span></div>
+                    <div class="season-pill"><strong>Fall</strong><span>Aeration &amp; Leaves</span></div>
+                    <div class="season-pill"><strong>Winter</strong><span>Dormant Pruning</span></div>
+                </div>
+            </section>
+            <section id="services" class="container">
+                <div class="section-title"><h2>Lawn &amp; Yard Services</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid"></div>
+            </section>
+            ${reviewsHtml}
+        `;
+    } else if (layoutStyle === "chrome-sleek") {
+        root.innerHTML = `
+            ${buildHeroShellHtml("", "hero-chrome")}
+            <section class="container">
+                <div class="section-title"><h2>Package Tiers</h2><div class="underline"></div></div>
+                <div class="tier-grid">
+                    <div class="tier-card"><h3>Express Shine</h3><p>Foam wash, wheel &amp; tire dressing, interior vacuum, and glass.</p><a href="#contact" class="btn-secondary">Select Express</a></div>
+                    <div class="tier-card is-featured"><h3>Full Studio Detail</h3><p>Deep steam extraction, leather conditioning, clay bar, and sealant.</p><a href="#contact" class="btn-primary">Select Full Detail</a></div>
+                    <div class="tier-card"><h3>Ceramic Shield</h3><p>Single-stage paint correction plus hydrophobic ceramic coating.</p><a href="#contact" class="btn-secondary">Select Ceramic</a></div>
+                </div>
+                <div class="addon-selector-box">
+                    <h4>Optional Add-Ons</h4>
+                    <div class="addon-checks">
+                        <label><input type="checkbox" class="addon-chk" value="Engine Bay Detail"> Engine Bay Detail</label>
+                        <label><input type="checkbox" class="addon-chk" value="Pet Hair Removal"> Pet Hair Removal</label>
+                        <label><input type="checkbox" class="addon-chk" value="Headlight Restoration"> Headlight Restoration</label>
+                        <label><input type="checkbox" class="addon-chk" value="Hydrophobic Glass Coat"> Hydrophobic Glass Coat</label>
+                    </div>
+                    <div id="addon-summary" class="addon-summary">No add-ons selected</div>
+                </div>
+            </section>
+            <section id="services" class="container">
+                <div class="section-title"><h2>Detailing Services</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid"></div>
+            </section>
+            ${reviewsHtml}
+        `;
+    } else if (layoutStyle === "craft-block") {
+        const heroPhoto = cleanStr(h.heroBg, "");
+        root.innerHTML = `
+            <section class="craft-portfolio-opener" id="top">
+                <div class="craft-opener-frame">
+                    <div class="craft-opener-copy">
+                        <span class="hero-tagline" id="hero-tagline"></span>
+                        <h1><span class="hero-white" id="hero-title-white"></span> <span class="hero-accent" id="hero-title-accent"></span></h1>
+                        <p id="hero-desc"></p>
+                        <div class="hero-btns">
+                            <a href="tel:${escHtml(telDigits)}" class="btn-primary" id="hero-primary-cta">Request Estimate</a>
+                            <a href="#services" class="btn-secondary" id="hero-secondary-cta">View Craftsmanship</a>
+                        </div>
+                    </div>
+                    ${heroPhoto && isSafeUrl(heroPhoto)
+                        ? `<div class="craft-opener-media"><img id="hero-bg-img" src="${escHtml(heroPhoto)}" alt="${escHtml(bizName)}" loading="eager"></div>`
+                        : ""}
+                </div>
+            </section>
+            <section id="services" class="container">
+                <div class="section-title"><h2>Room-by-Room Case-Study Index</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid"></div>
+            </section>
+            <section class="container">
+                <div class="section-title"><h2>4-Step Build Process</h2><div class="underline"></div></div>
+                <div class="craft-process-grid">
+                    <div class="craft-step"><span>01</span><h4>Walkthrough</h4><p>Detailed scope &amp; color review.</p></div>
+                    <div class="craft-step"><span>02</span><h4>Surface Prep</h4><p>Masking, sanding &amp; priming.</p></div>
+                    <div class="craft-step"><span>03</span><h4>Precision Coat</h4><p>Clean lines &amp; durable finishes.</p></div>
+                    <div class="craft-step"><span>04</span><h4>Final Inspection</h4><p>Spotless cleanup &amp; sign-off.</p></div>
+                </div>
+            </section>
+            ${reviewsHtml}
+        `;
+    } else {
+        // Default: trade-bold (Asymmetric split hero + capability strip + services + gallery/proof band + reviews)
+        const estimateCard = `
+            <form class="hero-estimate-card" id="trade-estimate-form">
+                <h3>Fast Estimate Request</h3>
+                <p>Upfront pricing from ${escHtml(bizName)}.</p>
+                <input type="text" required placeholder="Your Name" aria-label="Your Name">
+                <input type="tel" required placeholder="Phone Number" aria-label="Phone Number">
+                <input type="text" placeholder="How can we help?" aria-label="Project Summary">
+                <button type="submit" class="btn-primary" style="max-width:100%;">Request Callback</button>
+                <div id="trade-estimate-msg" class="form-feedback-msg" hidden></div>
+            </form>
+        `;
+        root.innerHTML = `
+            ${buildHeroShellHtml(estimateCard, "hero-trade-split")}
+            <div class="trust-bar capability-strip" aria-label="Capabilities">
+                <div class="trust-bar-inner">
+                    <div class="trust-badge"><span class="trust-badge-icon" aria-hidden="true">✓</span><span>Upfront Written Estimates</span></div>
+                    <div class="trust-badge"><span class="trust-badge-icon" aria-hidden="true">✓</span><span>Licensed &amp; Insured</span></div>
+                    <div class="trust-badge"><span class="trust-badge-icon" aria-hidden="true">✓</span><span>Clean, Respectful Technicians</span></div>
+                </div>
+            </div>
+            <section id="services" class="container">
+                <div class="section-title"><h2>Our Services</h2><div class="underline"></div></div>
+                <p class="section-intro" id="services-intro" hidden></p>
+                <div id="services-list" class="services-grid"></div>
+            </section>
+            ${buildGalleryBandHtml(data, layoutStyle, { heading: "Proof of Work", limit: 3 })}
+            ${reviewsHtml}
+        `;
+    }
+
+    // Bind interactive layout controls
+    document.getElementById("trade-estimate-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("trade-estimate-msg");
+        if (msg) {
+            msg.textContent = `Thanks! Call ${phone} for immediate dispatch or we will reach out shortly.`;
+            msg.hidden = false;
+        }
+    });
+    document.getElementById("dispatch-zip-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const zip = (document.getElementById("dispatch-zip-input")?.value || "").trim();
+        const res = document.getElementById("dispatch-zip-result");
+        if (res) {
+            res.textContent = zip
+                ? `Technicians available in ${zip} today — call ${phone} for dispatch.`
+                : `Enter a ZIP code or call ${phone} for immediate dispatch.`;
+            res.hidden = false;
+        }
+    });
+    document.getElementById("b2b-walkthrough-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const msg = document.getElementById("b2b-walkthrough-msg");
+        if (msg) {
+            msg.textContent = `Walkthrough request received. Call ${phone} for priority scheduling.`;
+            msg.hidden = false;
+        }
+    });
+    const facilityCopy = {
+        office: "Nightly restroom sanitization, workstation dusting, breakroom care, and high-touch disinfection on a predictable schedule.",
+        medical: "Hospital-grade EPA disinfectants, exam-room protocols, and cross-contamination color-coded microfiber systems.",
+        retail: "Lobby glass, VCT/concrete floor scrubbing, and after-hours turnover built around customer traffic."
+    };
+    document.querySelectorAll(".facility-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".facility-tab-btn").forEach((b) => b.classList.remove("is-active"));
+            btn.classList.add("is-active");
+            const panel = document.getElementById("facility-tab-panel");
+            if (panel) panel.textContent = facilityCopy[btn.getAttribute("data-facility")] || facilityCopy.office;
+        });
+    });
+    document.querySelectorAll(".addon-chk").forEach((chk) => {
+        chk.addEventListener("change", () => {
+            const picked = Array.from(document.querySelectorAll(".addon-chk:checked")).map((c) => c.value);
+            const sum = document.getElementById("addon-summary");
+            if (sum) sum.textContent = picked.length ? `Selected add-ons: ${picked.join(", ")}` : "No add-ons selected";
+        });
+    });
+}
+
 function renderSiteData(data) {
-    const layoutStyle = cleanStr(data.layoutStyle || data.theme?.layoutStyle, DEFAULTS.theme.layoutStyle);
+    const layoutStyle = getEffectiveLayoutStyle(data);
     applyTheme(data.theme, data.branding, layoutStyle);
+    if (document.getElementById("layout-root")) {
+        buildLayoutStructure(data, layoutStyle);
+    }
     applyBranding(data.branding, data.seo);
     const toggles = applyHeroAndToggles(data.hero, data.branding, layoutStyle);
 
@@ -1169,6 +1690,10 @@ function renderSiteData(data) {
     renderGallery(data.gallery);
     renderReviews(data.reviews);
     renderFaqs(data.faqs);
+
+    if (typeof window.__revealLayout === "function") {
+        window.__revealLayout();
+    }
 }
 
 async function init() {
@@ -1177,17 +1702,22 @@ async function init() {
     const cacheKey = `siteData_${SITE_ID}`;
     let hasCached = false;
 
-    try {
-        const raw = localStorage.getItem(cacheKey);
-        if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object") {
-                renderSiteData(normalizeRemoteSiteData(parsed));
-                hasCached = true;
+    if (window.__CACHED_SITE_DATA && typeof window.__CACHED_SITE_DATA === "object") {
+        renderSiteData(normalizeRemoteSiteData(window.__CACHED_SITE_DATA));
+        hasCached = true;
+    } else {
+        try {
+            const raw = localStorage.getItem(cacheKey);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object") {
+                    renderSiteData(normalizeRemoteSiteData(parsed));
+                    hasCached = true;
+                }
             }
+        } catch (e) {
+            // Ignore storage errors
         }
-    } catch (e) {
-        // Ignore storage errors
     }
 
     try {
@@ -1206,6 +1736,10 @@ async function init() {
         console.warn("Could not load Firestore site content; using DEFAULTS.", err);
         if (!hasCached) {
             renderSiteData(structuredClone(DEFAULTS));
+        }
+    } finally {
+        if (typeof window.__revealLayout === "function") {
+            window.__revealLayout();
         }
     }
 }
