@@ -1089,52 +1089,44 @@ async function fetchRemoteSiteContent() {
     return null;
 }
 
-async function init() {
-    initDrawer();
+function normalizeRemoteSiteData(remote) {
+    if (!remote || typeof remote !== "object") return structuredClone(DEFAULTS);
+    const contactFields = remote.contact && typeof remote.contact === "object" ? remote.contact : {};
+    const brandingMerged = mergeNonEmpty(DEFAULTS.branding, {
+        ...(remote.branding || {}),
+        ...contactFields
+    });
 
-    let data = structuredClone(DEFAULTS);
-
-    try {
-        const remote = await fetchRemoteSiteContent();
-        if (remote) {
-            const contactFields = remote.contact && typeof remote.contact === "object" ? remote.contact : {};
-            const brandingMerged = mergeNonEmpty(DEFAULTS.branding, {
-                ...(remote.branding || {}),
-                ...contactFields
-            });
-
-            if (Array.isArray(remote.areas) && remote.areas.length > 0) {
-                brandingMerged.serviceAreas = remote.areas.map((a) => String(a).trim()).filter(Boolean).join(", ");
-            } else if (typeof remote.areas === "string" && remote.areas.trim()) {
-                brandingMerged.serviceAreas = remote.areas.trim();
-            }
-
-            const galleryItems = Array.isArray(remote.gallery) && remote.gallery.length > 0
-                ? remote.gallery
-                : (Array.isArray(remote.projects) ? remote.projects : []);
-
-            data = {
-                theme: mergeNonEmpty(DEFAULTS.theme, remote.theme),
-                branding: brandingMerged,
-                hero: {
-                    ...mergeNonEmpty(DEFAULTS.hero, remote.hero),
-                    sections: {
-                        ...DEFAULTS.hero.sections,
-                        ...((remote.hero && remote.hero.sections) || {})
-                    }
-                },
-                seo: remote.seo || {},
-                promoSlides: Array.isArray(remote.promoSlides) ? remote.promoSlides : [],
-                services: Array.isArray(remote.services) ? remote.services : [],
-                gallery: galleryItems,
-                reviews: Array.isArray(remote.reviews) ? remote.reviews : [],
-                faqs: Array.isArray(remote.faqs) ? remote.faqs : []
-            };
-        }
-    } catch (err) {
-        console.warn("Could not load Firestore site content; using DEFAULTS.", err);
+    if (Array.isArray(remote.areas) && remote.areas.length > 0) {
+        brandingMerged.serviceAreas = remote.areas.map((a) => String(a).trim()).filter(Boolean).join(", ");
+    } else if (typeof remote.areas === "string" && remote.areas.trim()) {
+        brandingMerged.serviceAreas = remote.areas.trim();
     }
 
+    const galleryItems = Array.isArray(remote.gallery) && remote.gallery.length > 0
+        ? remote.gallery
+        : (Array.isArray(remote.projects) ? remote.projects : []);
+
+    return {
+        theme: mergeNonEmpty(DEFAULTS.theme, remote.theme),
+        branding: brandingMerged,
+        hero: {
+            ...mergeNonEmpty(DEFAULTS.hero, remote.hero),
+            sections: {
+                ...DEFAULTS.hero.sections,
+                ...((remote.hero && remote.hero.sections) || {})
+            }
+        },
+        seo: remote.seo || {},
+        promoSlides: Array.isArray(remote.promoSlides) ? remote.promoSlides : [],
+        services: Array.isArray(remote.services) ? remote.services : [],
+        gallery: galleryItems,
+        reviews: Array.isArray(remote.reviews) ? remote.reviews : [],
+        faqs: Array.isArray(remote.faqs) ? remote.faqs : []
+    };
+}
+
+function renderSiteData(data) {
     applyTheme(data.theme, data.branding);
     applyBranding(data.branding, data.seo);
     const toggles = applyHeroAndToggles(data.hero, data.branding);
@@ -1144,6 +1136,42 @@ async function init() {
     renderGallery(data.gallery);
     renderReviews(data.reviews);
     renderFaqs(data.faqs);
+}
+
+async function init() {
+    initDrawer();
+
+    const cacheKey = window.__SITE_CACHE_KEY || `siteData_${SITE_ID}`;
+    let hasCached = false;
+
+    if (window.__CACHED_SITE_DATA && typeof window.__CACHED_SITE_DATA === "object") {
+        renderSiteData(normalizeRemoteSiteData(window.__CACHED_SITE_DATA));
+        hasCached = true;
+        if (typeof window.__revealSite === "function") window.__revealSite();
+    }
+
+    try {
+        const remote = await fetchRemoteSiteContent();
+        if (remote) {
+            try {
+                localStorage.setItem(cacheKey, JSON.stringify(remote));
+            } catch (storageErr) {
+                // Ignore storage quota or private browsing errors
+            }
+            renderSiteData(normalizeRemoteSiteData(remote));
+        } else if (!hasCached) {
+            renderSiteData(structuredClone(DEFAULTS));
+        }
+    } catch (err) {
+        console.warn("Could not load Firestore site content; using DEFAULTS.", err);
+        if (!hasCached) {
+            renderSiteData(structuredClone(DEFAULTS));
+        }
+    } finally {
+        if (typeof window.__revealSite === "function") {
+            window.__revealSite();
+        }
+    }
 }
 
 init();
