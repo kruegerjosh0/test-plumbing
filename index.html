@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="./styles.css">
 </head>
 <body class="btn-solid">
+    <script>(function(){try{var raw=localStorage.getItem("siteData_test-plumbing");if(raw){var c=JSON.parse(raw);var ls=(c&&(c.layoutStyle||(c.theme&&c.theme.layoutStyle)))||"";if(ls)document.body.setAttribute("data-layout",ls)}}catch(e){}})();</script>
     <!-- TWO-TIER STACKED HEADER -->
     <header>
         <div class="header-top-row">
@@ -94,9 +95,10 @@
         <img
             id="hero-bg-img"
             class="hero-bg-img"
-            src="https://images.pexels.com/photos/6419128/pexels-photo-6419128.jpeg?auto=compress&cs=tinysrgb&w=1600"
-            alt="Licensed plumber installing copper and steel pipe fittings"
+            src=""
+            alt=""
             loading="eager"
+            hidden
         >
         <div class="hero-inner">
             <span class="hero-tagline" id="hero-tagline">Fast, Honest &amp; Licensed Plumbing</span>
@@ -138,7 +140,7 @@
             <h2>Our Services</h2>
             <div class="underline"></div>
         </div>
-        <p class="section-intro">Full-service residential and light commercial plumbing solutions backed by quality workmanship.</p>
+        <p class="section-intro" id="services-intro" hidden></p>
         <div id="services-list" class="services-grid">
             <div class="service-card">
                 <div class="service-card-head">

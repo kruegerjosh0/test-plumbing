@@ -32,7 +32,8 @@ const DEFAULTS = {
         headingFont: "Inter",
         bodyFont: "Inter",
         buttonRadius: "10px",
-        buttonStyle: "solid"
+        buttonStyle: "solid",
+        layoutStyle: "trade-bold"
     },
     branding: {
         bizName: "Test Plumbing",
@@ -320,7 +321,7 @@ function getContrastOnColor(hex) {
     return luminance > 0.68 ? "#09111E" : "#FFFFFF";
 }
 
-function applyTheme(themeRaw, brandingRaw) {
+function applyTheme(themeRaw, brandingRaw, layoutStyleRaw) {
     const d = DEFAULTS.theme;
     const t = themeRaw || {};
     const b = brandingRaw || {};
@@ -335,6 +336,7 @@ function applyTheme(themeRaw, brandingRaw) {
     const bodyFont = cleanStr(t.bodyFont, d.bodyFont);
     const buttonRadius = cleanStr(t.buttonRadius, d.buttonRadius);
     const buttonStyle = cleanStr(t.buttonStyle, d.buttonStyle);
+    const layoutStyle = cleanStr(layoutStyleRaw || t.layoutStyle, d.layoutStyle);
 
     const root = document.documentElement;
     root.style.setProperty("--primary", accent);
@@ -361,6 +363,7 @@ function applyTheme(themeRaw, brandingRaw) {
 
     loadGoogleFonts(headingFont, bodyFont);
 
+    document.body.setAttribute("data-layout", layoutStyle);
     document.body.classList.toggle("btn-outline", buttonStyle === "outline");
     document.body.classList.toggle("btn-solid", buttonStyle !== "outline");
 }
@@ -520,7 +523,8 @@ function applyBranding(branding, seo) {
     }
 }
 
-function applyHeroAndToggles(hero, branding) {
+function applyHeroAndToggles(hero, branding, layoutStyle) {
+    const isPlumbingLayout = !layoutStyle || layoutStyle === "trade-bold";
     const taglineEl = document.getElementById("hero-tagline");
     const whiteEl = document.getElementById("hero-title-white");
     const accentEl = document.getElementById("hero-title-accent");
@@ -529,6 +533,23 @@ function applyHeroAndToggles(hero, branding) {
     const secondaryBtn = document.getElementById("hero-secondary-cta");
     const heroEl = document.getElementById("top");
     const heroImgEl = document.getElementById("hero-bg-img");
+    const servicesIntroEl = document.getElementById("services-intro");
+    const trustBarEl = document.querySelector(".trust-bar");
+
+    if (trustBarEl) trustBarEl.hidden = !isPlumbingLayout;
+    if (servicesIntroEl) {
+        const customIntro = cleanStr(hero.servicesSubtitle, "");
+        if (customIntro) {
+            servicesIntroEl.textContent = customIntro;
+            servicesIntroEl.hidden = false;
+        } else if (isPlumbingLayout) {
+            servicesIntroEl.textContent = "Full-service residential and light commercial plumbing solutions backed by quality workmanship.";
+            servicesIntroEl.hidden = false;
+        } else {
+            servicesIntroEl.textContent = "";
+            servicesIntroEl.hidden = true;
+        }
+    }
 
     if (taglineEl) taglineEl.textContent = cleanStr(branding.tagline, DEFAULTS.branding.tagline);
     if (whiteEl) whiteEl.textContent = cleanStr(hero.heroWhite, DEFAULTS.hero.heroWhite);
@@ -548,11 +569,17 @@ function applyHeroAndToggles(hero, branding) {
     }
 
     if (heroImgEl) {
-        const bgUrl = cleanStr(hero.heroBg, DEFAULTS.hero.heroBg);
+        const rawBg = cleanStr(hero.heroBg, "");
+        const bgUrl = rawBg && (isPlumbingLayout || rawBg !== DEFAULTS.hero.heroBg)
+            ? rawBg
+            : (isPlumbingLayout ? DEFAULTS.hero.heroBg : "");
         if (bgUrl && isSafeUrl(bgUrl)) {
             heroImgEl.src = bgUrl;
-            heroImgEl.alt = cleanStr(hero.heroAlt, DEFAULTS.hero.heroAlt);
+            heroImgEl.alt = cleanStr(hero.heroAlt, isPlumbingLayout ? DEFAULTS.hero.heroAlt : cleanStr(branding.bizName, "Hero background"));
             heroImgEl.hidden = false;
+        } else {
+            heroImgEl.removeAttribute("src");
+            heroImgEl.hidden = true;
         }
     }
     if (heroEl) {
@@ -714,10 +741,11 @@ function renderPromoCarousel(slidesRaw, enabled) {
     }
 }
 
-function renderServices(servicesRaw) {
+function renderServices(servicesRaw, layoutStyle) {
     const list = document.getElementById("services-list");
     if (!list) return;
 
+    const isPlumbingLayout = !layoutStyle || layoutStyle === "trade-bold";
     const active = sortByOrder(Array.isArray(servicesRaw) ? servicesRaw : [])
         .filter((s) => s && s.active !== false && (s.title || s.description));
     const items = active.length > 0 ? active : DEFAULTS.services;
@@ -727,14 +755,15 @@ function renderServices(servicesRaw) {
             const card = document.createElement("div");
             card.className = "service-card";
 
-            const fallbackSvc = DEFAULTS.services[idx % DEFAULTS.services.length];
-            const imgUrl = cleanStr(service.imageUrl, fallbackSvc ? fallbackSvc.imageUrl : "");
+            const fallbackSvc = isPlumbingLayout ? DEFAULTS.services[idx % DEFAULTS.services.length] : null;
+            const rawImg = cleanStr(service.imageUrl, fallbackSvc ? fallbackSvc.imageUrl : "");
+            const imgUrl = (isPlumbingLayout || !DEFAULTS.services.some((d) => d.imageUrl === rawImg)) ? rawImg : "";
             if (imgUrl && isSafeUrl(imgUrl)) {
                 const media = document.createElement("div");
                 media.className = "service-card-media";
                 const img = document.createElement("img");
                 img.src = imgUrl;
-                img.alt = cleanStr(service.alt, cleanStr(service.title, "Plumbing service"));
+                img.alt = cleanStr(service.alt, cleanStr(service.title, "Service"));
                 img.loading = "lazy";
                 media.appendChild(img);
                 card.appendChild(media);
@@ -749,10 +778,10 @@ function renderServices(servicesRaw) {
             const icon = document.createElement("span");
             icon.className = "service-icon";
             icon.setAttribute("aria-hidden", "true");
-            icon.textContent = cleanStr(service.icon, "🔧");
+            icon.textContent = cleanStr(service.icon, "✨");
 
             const h3 = document.createElement("h3");
-            h3.textContent = cleanStr(service.title, "Plumbing Service");
+            h3.textContent = cleanStr(service.title, "Service");
 
             head.append(icon, h3);
 
@@ -1089,61 +1118,96 @@ async function fetchRemoteSiteContent() {
     return null;
 }
 
+function normalizeRemoteSiteData(remote) {
+    if (!remote || typeof remote !== "object") return structuredClone(DEFAULTS);
+    const contactFields = remote.contact && typeof remote.contact === "object" ? remote.contact : {};
+    const brandingMerged = mergeNonEmpty(DEFAULTS.branding, {
+        ...(remote.branding || {}),
+        ...contactFields
+    });
+
+    if (Array.isArray(remote.areas) && remote.areas.length > 0) {
+        brandingMerged.serviceAreas = remote.areas.map((a) => String(a).trim()).filter(Boolean).join(", ");
+    } else if (typeof remote.areas === "string" && remote.areas.trim()) {
+        brandingMerged.serviceAreas = remote.areas.trim();
+    }
+
+    const galleryItems = Array.isArray(remote.gallery) && remote.gallery.length > 0
+        ? remote.gallery
+        : (Array.isArray(remote.projects) ? remote.projects : []);
+
+    const layoutStyle = cleanStr(remote.layoutStyle || remote.theme?.layoutStyle, DEFAULTS.theme.layoutStyle);
+
+    return {
+        layoutStyle,
+        theme: mergeNonEmpty(DEFAULTS.theme, { ...(remote.theme || {}), layoutStyle }),
+        branding: brandingMerged,
+        hero: {
+            ...mergeNonEmpty(DEFAULTS.hero, remote.hero),
+            sections: {
+                ...DEFAULTS.hero.sections,
+                ...((remote.hero && remote.hero.sections) || {})
+            }
+        },
+        seo: remote.seo || {},
+        promoSlides: Array.isArray(remote.promoSlides) ? remote.promoSlides : [],
+        services: Array.isArray(remote.services) ? remote.services : [],
+        gallery: galleryItems,
+        reviews: Array.isArray(remote.reviews) ? remote.reviews : [],
+        faqs: Array.isArray(remote.faqs) ? remote.faqs : []
+    };
+}
+
+function renderSiteData(data) {
+    const layoutStyle = cleanStr(data.layoutStyle || data.theme?.layoutStyle, DEFAULTS.theme.layoutStyle);
+    applyTheme(data.theme, data.branding, layoutStyle);
+    applyBranding(data.branding, data.seo);
+    const toggles = applyHeroAndToggles(data.hero, data.branding, layoutStyle);
+
+    renderPromoCarousel(data.promoSlides, toggles.promo);
+    renderServices(data.services, layoutStyle);
+    renderGallery(data.gallery);
+    renderReviews(data.reviews);
+    renderFaqs(data.faqs);
+}
+
 async function init() {
     initDrawer();
 
-    let data = structuredClone(DEFAULTS);
+    const cacheKey = `siteData_${SITE_ID}`;
+    let hasCached = false;
+
+    try {
+        const raw = localStorage.getItem(cacheKey);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+                renderSiteData(normalizeRemoteSiteData(parsed));
+                hasCached = true;
+            }
+        }
+    } catch (e) {
+        // Ignore storage errors
+    }
 
     try {
         const remote = await fetchRemoteSiteContent();
         if (remote) {
-            const contactFields = remote.contact && typeof remote.contact === "object" ? remote.contact : {};
-            const brandingMerged = mergeNonEmpty(DEFAULTS.branding, {
-                ...(remote.branding || {}),
-                ...contactFields
-            });
-
-            if (Array.isArray(remote.areas) && remote.areas.length > 0) {
-                brandingMerged.serviceAreas = remote.areas.map((a) => String(a).trim()).filter(Boolean).join(", ");
-            } else if (typeof remote.areas === "string" && remote.areas.trim()) {
-                brandingMerged.serviceAreas = remote.areas.trim();
+            try {
+                localStorage.setItem(cacheKey, JSON.stringify(remote));
+            } catch (storageErr) {
+                // Ignore storage quota or private browsing errors
             }
-
-            const galleryItems = Array.isArray(remote.gallery) && remote.gallery.length > 0
-                ? remote.gallery
-                : (Array.isArray(remote.projects) ? remote.projects : []);
-
-            data = {
-                theme: mergeNonEmpty(DEFAULTS.theme, remote.theme),
-                branding: brandingMerged,
-                hero: {
-                    ...mergeNonEmpty(DEFAULTS.hero, remote.hero),
-                    sections: {
-                        ...DEFAULTS.hero.sections,
-                        ...((remote.hero && remote.hero.sections) || {})
-                    }
-                },
-                seo: remote.seo || {},
-                promoSlides: Array.isArray(remote.promoSlides) ? remote.promoSlides : [],
-                services: Array.isArray(remote.services) ? remote.services : [],
-                gallery: galleryItems,
-                reviews: Array.isArray(remote.reviews) ? remote.reviews : [],
-                faqs: Array.isArray(remote.faqs) ? remote.faqs : []
-            };
+            renderSiteData(normalizeRemoteSiteData(remote));
+        } else if (!hasCached) {
+            renderSiteData(structuredClone(DEFAULTS));
         }
     } catch (err) {
         console.warn("Could not load Firestore site content; using DEFAULTS.", err);
+        if (!hasCached) {
+            renderSiteData(structuredClone(DEFAULTS));
+        }
     }
-
-    applyTheme(data.theme, data.branding);
-    applyBranding(data.branding, data.seo);
-    const toggles = applyHeroAndToggles(data.hero, data.branding);
-
-    renderPromoCarousel(data.promoSlides, toggles.promo);
-    renderServices(data.services);
-    renderGallery(data.gallery);
-    renderReviews(data.reviews);
-    renderFaqs(data.faqs);
 }
 
 init();

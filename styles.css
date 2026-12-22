@@ -1724,3 +1724,224 @@ body.btn-outline .footer-action-btn.is-primary {
     color: var(--text-muted);
     margin: 8px 0 0 0;
 }
+
+/* ===== LAYOUT SWITCHING (data-layout="<layoutStyle>" on <body>) ===== */
+body[data-layout]:not([data-layout="trade-bold"]) .trust-bar {
+    display: none;
+}
+
+/* 1. trade-bold */
+body[data-layout="trade-bold"] { --btn-radius: 8px; }
+body[data-layout="trade-bold"] .service-card,
+body[data-layout="trade-bold"] .review-card,
+body[data-layout="trade-bold"] .area-card,
+body[data-layout="trade-bold"] .faq-item {
+    border-radius: 10px;
+    border: 1px solid var(--border-slate);
+    border-top: 3px solid var(--accent);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+body[data-layout="trade-bold"] .hero { text-align: center; padding: 84px 20px; }
+body[data-layout="trade-bold"] h1,
+body[data-layout="trade-bold"] .section-title h2,
+body[data-layout="trade-bold"] .reviews-header h2 {
+    font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em;
+}
+
+/* 2. industrial-grid */
+body[data-layout="industrial-grid"] { --btn-radius: 0px; }
+body[data-layout="industrial-grid"] .service-card,
+body[data-layout="industrial-grid"] .review-card,
+body[data-layout="industrial-grid"] .area-card,
+body[data-layout="industrial-grid"] .faq-item {
+    border-radius: 2px;
+    border: 2px solid var(--border-slate);
+    border-left: 4px solid var(--accent);
+    box-shadow: none;
+}
+body[data-layout="industrial-grid"] .hero { text-align: left; padding: 72px 24px; }
+body[data-layout="industrial-grid"] .hero-inner { max-width: 960px; margin: 0 auto; }
+body[data-layout="industrial-grid"] .hero p { margin: 0 0 28px 0; }
+body[data-layout="industrial-grid"] .hero-btns { justify-content: flex-start; }
+body[data-layout="industrial-grid"] h1,
+body[data-layout="industrial-grid"] .section-title h2,
+body[data-layout="industrial-grid"] .reviews-header h2 {
+    font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
+}
+@media (min-width: 820px) {
+    body[data-layout="industrial-grid"] .services-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+/* 3. salon-soft */
+body[data-layout="salon-soft"] { --btn-radius: 9999px; }
+body[data-layout="salon-soft"] .service-card,
+body[data-layout="salon-soft"] .review-card,
+body[data-layout="salon-soft"] .area-card,
+body[data-layout="salon-soft"] .faq-item {
+    border-radius: 22px;
+    border: 1px solid rgba(var(--accent-rgb), 0.24);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+body[data-layout="salon-soft"] .hero { text-align: center; padding: 96px 24px; }
+body[data-layout="salon-soft"] h1,
+body[data-layout="salon-soft"] .section-title h2,
+body[data-layout="salon-soft"] .reviews-header h2 {
+    font-weight: 700; text-transform: none; letter-spacing: -0.01em;
+}
+body[data-layout="salon-soft"] .services-grid { gap: 24px; }
+body[data-layout="salon-soft"] .service-card-body { text-align: center; }
+body[data-layout="salon-soft"] .service-card-head { justify-content: center; }
+
+/* 4. modern-clean */
+body[data-layout="modern-clean"] { --btn-radius: 10px; }
+body[data-layout="modern-clean"] .service-card,
+body[data-layout="modern-clean"] .review-card,
+body[data-layout="modern-clean"] .area-card,
+body[data-layout="modern-clean"] .faq-item {
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+}
+body[data-layout="modern-clean"] .hero { text-align: center; padding: 76px 20px; }
+body[data-layout="modern-clean"] h1,
+body[data-layout="modern-clean"] .section-title h2,
+body[data-layout="modern-clean"] .reviews-header h2 {
+    font-weight: 800; text-transform: none; letter-spacing: -0.02em;
+}
+body[data-layout="modern-clean"] .services-grid { grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 640px) {
+    body[data-layout="modern-clean"] .service-card { flex-direction: row; align-items: stretch; }
+    body[data-layout="modern-clean"] .service-card-media { width: 220px; height: auto; min-height: 130px; flex-shrink: 0; }
+}
+
+/* 5. voltage-sharp */
+body[data-layout="voltage-sharp"] { --btn-radius: 0px; }
+body[data-layout="voltage-sharp"] .service-card,
+body[data-layout="voltage-sharp"] .review-card,
+body[data-layout="voltage-sharp"] .area-card,
+body[data-layout="voltage-sharp"] .faq-item {
+    border-radius: 0px;
+    border: 1px solid rgba(var(--accent-rgb), 0.45);
+    border-top: 4px solid var(--accent);
+    box-shadow: 4px 4px 0 rgba(var(--accent-rgb), 0.25);
+}
+body[data-layout="voltage-sharp"] .hero { text-align: left; padding: 76px 24px; }
+body[data-layout="voltage-sharp"] .hero-inner { max-width: 960px; margin: 0 auto; }
+body[data-layout="voltage-sharp"] .hero p { margin: 0 0 28px 0; }
+body[data-layout="voltage-sharp"] .hero-btns { justify-content: flex-start; }
+body[data-layout="voltage-sharp"] h1,
+body[data-layout="voltage-sharp"] .section-title h2,
+body[data-layout="voltage-sharp"] .reviews-header h2 {
+    font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em;
+}
+
+/* 6. climate-split */
+body[data-layout="climate-split"] { --btn-radius: 6px; }
+body[data-layout="climate-split"] .service-card,
+body[data-layout="climate-split"] .review-card,
+body[data-layout="climate-split"] .area-card,
+body[data-layout="climate-split"] .faq-item {
+    border-radius: 10px;
+    border: 1px solid var(--border-slate);
+    border-left: 5px solid var(--accent);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+body[data-layout="climate-split"] .hero { text-align: left; padding: 78px 24px; }
+body[data-layout="climate-split"] .hero-inner { max-width: 960px; margin: 0 auto; }
+body[data-layout="climate-split"] .hero p { margin: 0 0 28px 0; }
+body[data-layout="climate-split"] .hero-btns { justify-content: flex-start; }
+body[data-layout="climate-split"] h1,
+body[data-layout="climate-split"] .section-title h2,
+body[data-layout="climate-split"] .reviews-header h2 {
+    font-weight: 800; text-transform: none; letter-spacing: 0.01em;
+}
+body[data-layout="climate-split"] .services-grid { grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 640px) {
+    body[data-layout="climate-split"] .service-card { flex-direction: row; align-items: center; }
+    body[data-layout="climate-split"] .service-card-media { width: 260px; height: 160px; flex-shrink: 0; }
+}
+
+/* 7. heavy-slate */
+body[data-layout="heavy-slate"] { --btn-radius: 4px; }
+body[data-layout="heavy-slate"] .service-card,
+body[data-layout="heavy-slate"] .review-card,
+body[data-layout="heavy-slate"] .area-card,
+body[data-layout="heavy-slate"] .faq-item {
+    border-radius: 6px;
+    border: 2px solid var(--border-slate);
+    border-bottom: 4px solid var(--accent);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+body[data-layout="heavy-slate"] .hero { text-align: center; padding: 88px 20px; }
+body[data-layout="heavy-slate"] h1,
+body[data-layout="heavy-slate"] .section-title h2,
+body[data-layout="heavy-slate"] .reviews-header h2 {
+    font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em;
+}
+body[data-layout="heavy-slate"] .services-grid { gap: 20px; }
+
+/* 8. earth-organic */
+body[data-layout="earth-organic"] { --btn-radius: 9999px; }
+body[data-layout="earth-organic"] .service-card,
+body[data-layout="earth-organic"] .review-card,
+body[data-layout="earth-organic"] .area-card,
+body[data-layout="earth-organic"] .faq-item {
+    border-radius: 18px;
+    border: 1px solid rgba(var(--accent-rgb), 0.25);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+}
+body[data-layout="earth-organic"] .hero { text-align: center; padding: 90px 22px; }
+body[data-layout="earth-organic"] h1,
+body[data-layout="earth-organic"] .section-title h2,
+body[data-layout="earth-organic"] .reviews-header h2 {
+    font-weight: 700; text-transform: none; letter-spacing: 0;
+}
+body[data-layout="earth-organic"] .services-grid { gap: 22px; }
+
+/* 9. chrome-sleek */
+body[data-layout="chrome-sleek"] { --btn-radius: 9999px; }
+body[data-layout="chrome-sleek"] .service-card,
+body[data-layout="chrome-sleek"] .review-card,
+body[data-layout="chrome-sleek"] .area-card,
+body[data-layout="chrome-sleek"] .faq-item {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+body[data-layout="chrome-sleek"] .hero { text-align: left; padding: 82px 24px; }
+body[data-layout="chrome-sleek"] .hero-inner { max-width: 960px; margin: 0 auto; }
+body[data-layout="chrome-sleek"] .hero p { margin: 0 0 28px 0; }
+body[data-layout="chrome-sleek"] .hero-btns { justify-content: flex-start; }
+body[data-layout="chrome-sleek"] h1,
+body[data-layout="chrome-sleek"] .section-title h2,
+body[data-layout="chrome-sleek"] .reviews-header h2 {
+    font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+}
+body[data-layout="chrome-sleek"] .services-grid { grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 640px) {
+    body[data-layout="chrome-sleek"] .service-card { flex-direction: row; align-items: center; }
+    body[data-layout="chrome-sleek"] .service-card-media { width: 220px; height: 140px; flex-shrink: 0; }
+}
+
+/* 10. craft-block */
+body[data-layout="craft-block"] { --btn-radius: 4px; }
+body[data-layout="craft-block"] .service-card,
+body[data-layout="craft-block"] .review-card,
+body[data-layout="craft-block"] .area-card,
+body[data-layout="craft-block"] .faq-item {
+    border-radius: 4px;
+    border: 2px solid var(--border-slate);
+    border-top: 3px solid var(--accent);
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+}
+body[data-layout="craft-block"] .hero { text-align: center; padding: 80px 20px; }
+body[data-layout="craft-block"] h1,
+body[data-layout="craft-block"] .section-title h2,
+body[data-layout="craft-block"] .reviews-header h2 {
+    font-weight: 900; text-transform: uppercase; letter-spacing: 0.03em;
+}
+body[data-layout="craft-block"] .services-grid { gap: 16px; }
+
