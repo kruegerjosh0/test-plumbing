@@ -2147,3 +2147,80 @@ body[data-layout="earth-organic"] .hero h1 { text-shadow: none; color: #1C2A1E; 
 .craft-step p { margin: 0; font-size: 0.84rem; color: var(--text-muted); }
 
 
+
+/* =========================================================
+   PER-LAYOUT HEADER STRUCTURE VARIANTS
+   (structure/arrangement, not just color)
+   ========================================================= */
+header { display: flex; flex-direction: column; }
+
+/* trade-bold: default two-tier stacked header (logo row + nav band) */
+
+/* industrial-grid: single compact utility bar — logo + nav + actions inline, no banner */
+@media (min-width: 900px) {
+    body[data-layout="industrial-grid"] header { flex-direction: row; align-items: center; justify-content: space-between; padding: 0 16px; }
+    body[data-layout="industrial-grid"] .header-top-row { margin: 0; padding: 8px 0; flex: 0 0 auto; }
+    body[data-layout="industrial-grid"] .header-nav-row { background: transparent; border-top: 0; padding: 0; order: 2; }
+    body[data-layout="industrial-grid"] .header-center-banner { display: none; }
+}
+body[data-layout="industrial-grid"] .nav-links a { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.74rem; border-radius: 2px; }
+body[data-layout="industrial-grid"] .logo-brand-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em; }
+
+/* salon-soft: centered wordmark stack + understated nav (base rules above) */
+body[data-layout="salon-soft"] .header-nav-row { background: transparent; border-top: 1px solid var(--border-subtle); }
+body[data-layout="salon-soft"] .logo-brand-text { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.2em; font-weight: 400; }
+body[data-layout="salon-soft"] .header-center-banner { order: 3; }
+
+/* modern-clean: flat single-row SaaS-style header, nav inline-right, hairline border */
+@media (min-width: 900px) {
+    body[data-layout="modern-clean"] header { flex-direction: row; align-items: center; padding: 0 24px; }
+    body[data-layout="modern-clean"] .header-top-row { margin: 0; flex: 1 1 auto; }
+    body[data-layout="modern-clean"] .header-nav-row { background: transparent; border-top: 0; order: 1; }
+}
+body[data-layout="modern-clean"] header { box-shadow: none; border-bottom: 1px solid rgba(15, 23, 42, 0.08); }
+body[data-layout="modern-clean"] .header-nav-row { background: transparent; border-top: 0; }
+body[data-layout="modern-clean"] .nav-links a { color: #334155; }
+
+/* voltage-sharp: hazard ticker above header + squared nav */
+body[data-layout="voltage-sharp"] header::before {
+    content: "⚡ 24/7 EMERGENCY ELECTRICAL SERVICE  •  PANEL UPGRADES  •  CODE-COMPLIANT INSTALLS";
+    display: block; order: -1; text-align: center; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em;
+    padding: 6px 12px; background: var(--accent, #facc15); color: #0b0b0b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body[data-layout="voltage-sharp"] .nav-links a,
+body[data-layout="voltage-sharp"] .btn-header-action { border-radius: 0; }
+body[data-layout="voltage-sharp"] .header-nav-row { justify-content: flex-start; }
+
+/* climate-split: two-tone split border + nav row placed ABOVE the logo row */
+body[data-layout="climate-split"] header { border-bottom: 0; }
+body[data-layout="climate-split"] header::after { content: ""; display: block; height: 4px; background: linear-gradient(90deg, #ef4444 0 50%, #3b82f6 50% 100%); order: 9; }
+body[data-layout="climate-split"] .header-nav-row { order: -1; border-top: 0; border-bottom: 1px solid var(--border-subtle); }
+
+/* heavy-slate: oversized brand row + thick full-width nav band */
+body[data-layout="heavy-slate"] .header-top-row { padding: 18px 16px; }
+body[data-layout="heavy-slate"] .logo-brand-text { font-size: 1.35rem; font-weight: 900; text-transform: uppercase; }
+body[data-layout="heavy-slate"] .header-nav-row { background: #0f1115; border-top: 4px solid var(--accent, #94a3b8); padding: 12px 14px; }
+body[data-layout="heavy-slate"] .nav-links { justify-content: space-between; width: 100%; max-width: 1200px; }
+
+/* earth-organic: centered logo, rounded pill nav floating under it */
+body[data-layout="earth-organic"] .header-top-row { flex-direction: column; align-items: center; gap: 8px; }
+body[data-layout="earth-organic"] .header-actions { margin-left: 0; }
+body[data-layout="earth-organic"] .header-nav-row { background: transparent; border-top: 0; padding-bottom: 14px; }
+body[data-layout="earth-organic"] .nav-links { background: rgba(120, 100, 70, 0.08); border-radius: 999px; padding: 6px 10px; }
+body[data-layout="earth-organic"] .nav-links a { border-radius: 999px; }
+
+/* chrome-sleek: transparent overlay header floating on top of the hero */
+body[data-layout="chrome-sleek"]:has(#layout-root) header { position: absolute; left: 0; right: 0; top: 0; background: linear-gradient(180deg, rgba(5, 8, 15, 0.85), rgba(5, 8, 15, 0)); border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body[data-layout="chrome-sleek"] .header-nav-row { background: transparent; border-top: 0; justify-content: flex-end; max-width: 1200px; margin: 0 auto; width: 100%; }
+body[data-layout="chrome-sleek"] .header-center-banner { display: none; }
+body[data-layout="chrome-sleek"] .hero-chrome { padding-top: 150px; }
+body[data-layout="chrome-sleek"] .promo-carousel:not([hidden]) { margin-top: 130px; }
+body[data-layout="chrome-sleek"] .promo-carousel:not([hidden]) ~ #layout-root .hero-chrome { padding-top: 64px; }
+
+/* craft-block: left-aligned framed header with vertical divider and boxed nav */
+body[data-layout="craft-block"] .header-top-row { justify-content: flex-start; }
+body[data-layout="craft-block"] .logo-row { border-right: 2px solid var(--border-slate); padding-right: 16px; }
+body[data-layout="craft-block"] .header-actions { margin-left: auto; }
+body[data-layout="craft-block"] .header-nav-row { justify-content: flex-start; background: transparent; border-top: 2px solid var(--border-slate); border-bottom: 2px solid var(--border-slate); }
+body[data-layout="craft-block"] .nav-links { justify-content: flex-start; max-width: 1200px; width: 100%; margin: 0 auto; }
+body[data-layout="craft-block"] .nav-links a { border-radius: 0; border: 1px solid var(--border-slate); }

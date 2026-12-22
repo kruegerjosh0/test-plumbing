@@ -370,7 +370,8 @@ function applyTheme(themeRaw, brandingRaw, layoutStyleRaw) {
 
 function applyBranding(branding, seo) {
     const bizName = cleanStr(branding.bizName, DEFAULTS.branding.bizName);
-    const tagline = cleanStr(branding.tagline, DEFAULTS.branding.tagline);
+    const activeLayout = currentLayoutStyle();
+    const tagline = gateCopy(branding.tagline, DEFAULTS.branding.tagline, activeLayout, "tagline") || bizName;
     const phone = cleanStr(branding.phone, DEFAULTS.branding.phone);
     const telDigits = formatTelDigits(phone) || "5550192834";
     const email = cleanStr(branding.email, DEFAULTS.branding.email);
@@ -386,6 +387,12 @@ function applyBranding(branding, seo) {
     } else {
         const pagePrefix = document.title.split("|")[0].trim();
         document.title = `${pagePrefix} | ${bizName}`;
+    }
+    if (!isPlumbingLayoutStyle(activeLayout)) {
+        const metaDesc = cleanStr(seo?.metaDescription, `${bizName} — ${cleanStr((LAYOUT_COPY[activeLayout] || {}).metaDesc, tagline)}`);
+        document.querySelector('meta[name="description"]')?.setAttribute("content", metaDesc);
+        document.querySelector('meta[property="og:description"]')?.setAttribute("content", metaDesc);
+        document.querySelector('meta[property="og:title"]')?.setAttribute("content", `${bizName} | ${tagline}`);
     }
 
     const brandEl = document.getElementById("header-brand-text");
@@ -551,19 +558,19 @@ function applyHeroAndToggles(hero, branding, layoutStyle) {
         }
     }
 
-    if (taglineEl) taglineEl.textContent = cleanStr(branding.tagline, DEFAULTS.branding.tagline);
-    if (whiteEl) whiteEl.textContent = cleanStr(hero.heroWhite, DEFAULTS.hero.heroWhite);
-    if (accentEl) accentEl.textContent = cleanStr(hero.heroYellow, DEFAULTS.hero.heroYellow);
-    if (descEl) descEl.textContent = cleanStr(hero.heroDesc, DEFAULTS.hero.heroDesc);
+    if (taglineEl) taglineEl.textContent = gateCopy(branding.tagline, DEFAULTS.branding.tagline, layoutStyle, "tagline");
+    if (whiteEl) whiteEl.textContent = gateCopy(hero.heroWhite, DEFAULTS.hero.heroWhite, layoutStyle, "heroWhite");
+    if (accentEl) accentEl.textContent = gateCopy(hero.heroYellow, DEFAULTS.hero.heroYellow, layoutStyle, "heroAccent");
+    if (descEl) descEl.textContent = gateCopy(hero.heroDesc, DEFAULTS.hero.heroDesc, layoutStyle, "heroDesc");
 
     const telDigits = formatTelDigits(cleanStr(branding.phone, DEFAULTS.branding.phone)) || "5550192834";
     if (primaryBtn) {
-        primaryBtn.textContent = cleanStr(hero.primaryCtaLabel, DEFAULTS.hero.primaryCtaLabel);
+        primaryBtn.textContent = gateCopy(hero.primaryCtaLabel, DEFAULTS.hero.primaryCtaLabel, layoutStyle, "primaryCta");
         const rawHref = cleanStr(hero.primaryCtaHref, `tel:${telDigits}`);
         primaryBtn.href = isSafeUrl(rawHref) ? rawHref : `tel:${telDigits}`;
     }
     if (secondaryBtn) {
-        secondaryBtn.textContent = cleanStr(hero.secondaryCtaLabel, DEFAULTS.hero.secondaryCtaLabel);
+        secondaryBtn.textContent = gateCopy(hero.secondaryCtaLabel, DEFAULTS.hero.secondaryCtaLabel, layoutStyle, "secondaryCta");
         const rawHref = cleanStr(hero.secondaryCtaHref, DEFAULTS.hero.secondaryCtaHref);
         secondaryBtn.href = isSafeUrl(rawHref) ? rawHref : "#services";
     }
@@ -752,7 +759,7 @@ function renderServices(servicesRaw, layoutStyle) {
     const isPlumbingLayout = !layoutStyle || layoutStyle === "trade-bold";
     const active = sortByOrder(Array.isArray(servicesRaw) ? servicesRaw : [])
         .filter((s) => s && s.active !== false && (s.title || s.description));
-    const items = active.length > 0 ? active : DEFAULTS.services;
+    const items = active.length > 0 ? active : getServiceFallback(layoutStyle);
 
     if (layoutStyle === "salon-soft") {
         list.replaceChildren(
@@ -1056,7 +1063,7 @@ function renderFaqs(faqsRaw) {
 
     const active = sortByOrder(Array.isArray(faqsRaw) ? faqsRaw : [])
         .filter((f) => f && f.active !== false && f.question && f.answer);
-    const items = active.length > 0 ? active : DEFAULTS.faqs;
+    const items = active.length > 0 ? active : getFaqFallback(currentLayoutStyle());
 
     list.replaceChildren(
         ...items.map((faq, idx) => {
@@ -1212,6 +1219,57 @@ function getEffectiveLayoutStyle(data) {
     return VALID_LAYOUT_IDS.has(ls) ? ls : "trade-bold";
 }
 
+/**
+ * Per-layout neutral fallback copy. Used ONLY when a Firestore field is empty or still holds
+ * the plumbing DEFAULTS value while a non-plumbing layoutStyle is active.
+ */
+const LAYOUT_COPY = {
+    "industrial-grid": { tagline: "Rapid Dispatch, Every Shift", heroWhite: "Service Calls", heroAccent: "Handled Fast", heroDesc: "Field technicians dispatched to your site with stocked trucks and clear, upfront pricing.", primaryCta: "Request Dispatch", secondaryCta: "View Service Matrix", badges: ["Same-Day Dispatch", "Stocked Service Trucks", "Clear Upfront Pricing"], metaDesc: "Rapid on-site service dispatch with stocked trucks and upfront pricing." },
+    "salon-soft": { tagline: "Relax, Refresh, Renew", heroWhite: "Your Time", heroAccent: "To Unwind", heroDesc: "Thoughtful appointments, calm surroundings, and personalized care from start to finish.", primaryCta: "Book an Appointment", secondaryCta: "View Service Menu", badges: ["By Appointment", "Personalized Care", "Calm, Clean Studio"], metaDesc: "Book personalized appointments in a calm, welcoming studio." },
+    "modern-clean": { tagline: "Commercial Facility Care", heroWhite: "Spotless Spaces,", heroAccent: "On Schedule", heroDesc: "Reliable recurring facility services for offices, clinics, and retail spaces.", primaryCta: "Request a Walkthrough", secondaryCta: "See Programs", badges: ["Bonded & Insured Crews", "Recurring Schedules", "Facility Checklists"], metaDesc: "Recurring commercial facility services for offices, clinics, and retail." },
+    "voltage-sharp": { tagline: "Code-Compliant Electrical Work", heroWhite: "Power You", heroAccent: "Can Trust", heroDesc: "Panel upgrades, wiring, and lighting installed safely and to code.", primaryCta: "Schedule Service", secondaryCta: "View Services", badges: ["Master Licensed & Bonded", "Code-Compliant Installs", "Emergency Panel Repair"], metaDesc: "Licensed electrical services: panels, wiring, lighting, and repairs." },
+    "climate-split": { tagline: "Heating & Cooling Comfort", heroWhite: "Year-Round", heroAccent: "Comfort", heroDesc: "Furnace, heat pump, and AC service with maintenance plans that keep systems efficient.", primaryCta: "Heating Service", secondaryCta: "Cooling Service", badges: ["Furnace & AC Experts", "Maintenance Plans", "Energy-Efficient Systems"], metaDesc: "Heating and cooling repair, installation, and maintenance plans." },
+    "heavy-slate": { tagline: "Built to Last", heroWhite: "Heavy-Duty", heroAccent: "Craftsmanship", heroDesc: "Inspections, specifications, and warranty-backed installations for demanding projects.", primaryCta: "Book an Inspection", secondaryCta: "View Projects", badges: ["Warranty-Backed Work", "Detailed Inspections", "Commercial-Grade Materials"], metaDesc: "Warranty-backed, heavy-duty installation and inspection services." },
+    "earth-organic": { tagline: "Rooted in Care", heroWhite: "Natural Spaces,", heroAccent: "Thoughtfully Kept", heroDesc: "Seasonal care and design that lets your outdoor spaces thrive.", primaryCta: "Request a Consultation", secondaryCta: "See Our Work", badges: ["Seasonal Care Plans", "Sustainable Practices", "Local Expertise"], metaDesc: "Seasonal outdoor care and design with sustainable practices." },
+    "chrome-sleek": { tagline: "Precision Detailing", heroWhite: "Showroom", heroAccent: "Finish", heroDesc: "Detailing packages and add-ons that keep your vehicle looking its best.", primaryCta: "Book Detailing", secondaryCta: "Compare Packages", badges: ["Paint-Safe Products", "Interior & Exterior", "Package Pricing"], metaDesc: "Professional vehicle detailing packages and add-ons." },
+    "craft-block": { tagline: "Handcrafted Workmanship", heroWhite: "Built by Hand,", heroAccent: "Made to Last", heroDesc: "Custom carpentry and remodeling delivered through a clear, four-step process.", primaryCta: "Start Your Project", secondaryCta: "View Craftsmanship", badges: ["Custom Builds", "Clear 4-Step Process", "Quality Materials"], metaDesc: "Custom carpentry and remodeling with a clear build process." }
+};
+const GENERIC_SERVICE_FALLBACK = [
+    { id: "gen-1", active: true, order: 1, icon: "★", title: "Core Service", description: "Our most requested service, delivered with care and clear communication." },
+    { id: "gen-2", active: true, order: 2, icon: "◆", title: "Signature Package", description: "A bundled option that covers the essentials in a single visit." },
+    { id: "gen-3", active: true, order: 3, icon: "●", title: "Ongoing Care", description: "Recurring scheduling so you never have to think about it." }
+];
+const GENERIC_FAQ_FALLBACK = [
+    { question: "How do I schedule?", answer: "Call, text, or use the request form and we will confirm a time that works for you." },
+    { question: "Do you provide estimates?", answer: "Yes. We provide clear, upfront pricing before any work begins." }
+];
+
+function isPlumbingLayoutStyle(layoutStyle) {
+    return !layoutStyle || layoutStyle === "trade-bold";
+}
+
+function currentLayoutStyle() {
+    return (document.body && document.body.getAttribute("data-layout")) || "trade-bold";
+}
+
+/** Returns a saved value unless it is empty or (for non-plumbing layouts) equal to the plumbing default. */
+function gateCopy(value, plumbingDefault, layoutStyle, copyKey) {
+    const plumbing = isPlumbingLayoutStyle(layoutStyle);
+    const v = cleanStr(value, "");
+    if (v && (plumbing || v !== plumbingDefault)) return v;
+    if (plumbing) return plumbingDefault;
+    const preset = LAYOUT_COPY[layoutStyle] || {};
+    return cleanStr(preset[copyKey], "");
+}
+
+function getServiceFallback(layoutStyle) {
+    return isPlumbingLayoutStyle(layoutStyle) ? DEFAULTS.services : GENERIC_SERVICE_FALLBACK;
+}
+
+function getFaqFallback(layoutStyle) {
+    return isPlumbingLayoutStyle(layoutStyle) ? DEFAULTS.faqs : GENERIC_FAQ_FALLBACK;
+}
+
 function getReviewsHeading(layoutStyle, hero) {
     const custom = cleanStr(hero?.reviewsHeading, "");
     if (custom) return custom;
@@ -1312,8 +1370,9 @@ function buildLayoutStructure(data, layoutStyle) {
 
     const b = data.branding || {};
     const h = data.hero || {};
-    const services = (Array.isArray(data.services) && data.services.length > 0) ? data.services : DEFAULTS.services;
-    const faqs = (Array.isArray(data.faqs) && data.faqs.length > 0) ? data.faqs : DEFAULTS.faqs;
+    const services = (Array.isArray(data.services) && data.services.length > 0) ? data.services : getServiceFallback(layoutStyle);
+    const activeFaqs = (Array.isArray(data.faqs) ? data.faqs : []).filter((f) => f && f.active !== false && f.question && f.answer);
+    const faqs = activeFaqs.length > 0 ? activeFaqs : getFaqFallback(layoutStyle);
     const reviewsHtml = buildReviewsSectionHtml(getReviewsHeading(layoutStyle, h));
     const bizName = cleanStr(b.bizName, DEFAULTS.branding.bizName);
     const phone = cleanStr(b.phone, DEFAULTS.branding.phone);
@@ -1596,6 +1655,8 @@ function buildLayoutStructure(data, layoutStyle) {
         `;
     } else {
         // Default: trade-bold (Asymmetric split hero + capability strip + services + gallery/proof band + reviews)
+        const customBadges = (Array.isArray(h.trustBadges) ? h.trustBadges : []).map((t) => cleanStr(t, "")).filter(Boolean);
+        const tradeBadges = customBadges.length ? customBadges.slice(0, 4) : ["Upfront Written Estimates", "Licensed & Insured", "Clean, Respectful Technicians"];
         const estimateCard = `
             <form class="hero-estimate-card" id="trade-estimate-form">
                 <h3>Fast Estimate Request</h3>
@@ -1611,9 +1672,7 @@ function buildLayoutStructure(data, layoutStyle) {
             ${buildHeroShellHtml(estimateCard, "hero-trade-split")}
             <div class="trust-bar capability-strip" aria-label="Capabilities">
                 <div class="trust-bar-inner">
-                    <div class="trust-badge"><span class="trust-badge-icon" aria-hidden="true">✓</span><span>Upfront Written Estimates</span></div>
-                    <div class="trust-badge"><span class="trust-badge-icon" aria-hidden="true">✓</span><span>Licensed &amp; Insured</span></div>
-                    <div class="trust-badge"><span class="trust-badge-icon" aria-hidden="true">✓</span><span>Clean, Respectful Technicians</span></div>
+                    ${tradeBadges.map((t) => `<div class="trust-badge"><span class="trust-badge-icon" aria-hidden="true">✓</span><span>${escHtml(t)}</span></div>`).join("")}
                 </div>
             </div>
             <section id="services" class="container">
