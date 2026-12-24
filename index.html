@@ -7,6 +7,7 @@
     <meta name="description" content="Test Plumbing — Licensed plumbing repairs, water heater installation, drain cleaning, and 24/7 emergency service. Request a fast, upfront estimate.">
     <meta property="og:title" content="Test Plumbing | Reliable Plumbing Services">
     <meta property="og:description" content="Licensed plumbing repairs, water heaters, drain cleaning, and fixture installations.">
+    <meta name="theme-color" content="">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%230f172a' stroke='%232563eb' stroke-width='4'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='system-ui,sans-serif' font-size='24' font-weight='900' fill='%2338bdf8'%3ETP%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -60,8 +61,12 @@
                 <a href="./" class="is-active">Home</a>
                 <a href="./#services" data-nav-section="services">Services</a>
                 <a href="./projects/" data-nav-section="gallery">Projects</a>
+                <a href="./#reviews" data-nav-section="reviews">Reviews</a>
                 <a href="./areas/">Service Areas</a>
                 <a href="./faq/" data-nav-section="faqs">FAQs</a>
+                <a href="./#gift-certificates" data-nav-section="giftCertificates" data-feature="giftCertificates" hidden>Gift Certificates</a>
+                <a href="./#online-payments" data-nav-section="stripePayments" data-feature="stripePayments" hidden>Pay Online</a>
+                <a href="#contact" class="nav-pill-cta" id="nav-booking-cta" data-feature="bookingButton" hidden>Book Now</a>
                 <a href="#contact" class="nav-pill-cta">Call for Quote</a>
             </div>
         </nav>
@@ -78,8 +83,12 @@
             <a href="./" class="is-active">Home <span>&rarr;</span></a>
             <a href="./#services" data-nav-section="services">Services <span>&rarr;</span></a>
             <a href="./projects/" data-nav-section="gallery">Projects <span>&rarr;</span></a>
+            <a href="./#reviews" data-nav-section="reviews">Reviews <span>&rarr;</span></a>
             <a href="./areas/">Service Areas <span>&rarr;</span></a>
             <a href="./faq/" data-nav-section="faqs">FAQs <span>&rarr;</span></a>
+            <a href="./#gift-certificates" data-nav-section="giftCertificates" data-feature="giftCertificates" hidden>Gift Certificates <span>&rarr;</span></a>
+            <a href="./#online-payments" data-nav-section="stripePayments" data-feature="stripePayments" hidden>Pay Online <span>&rarr;</span></a>
+            <a href="#contact" class="drawer-cta" id="drawer-booking-cta" data-feature="bookingButton" hidden>Book Now <span>&rarr;</span></a>
             <a href="tel:5550192834" class="drawer-cta" id="drawer-cta-link">Call Now <span>&rarr;</span></a>
         </div>
     </aside>
@@ -93,6 +102,23 @@
     </section>
 
     <main id="layout-root"></main>
+
+    <!-- FEATURE-GATED MONETIZATION SECTIONS -->
+    <section id="gift-certificates" class="container" data-feature="giftCertificates" hidden>
+        <div class="section-title"><h2>Gift Certificates</h2><div class="underline"></div></div>
+        <p class="section-intro">Give the gift of reliable service with a digital gift certificate.</p>
+        <div style="text-align:center;">
+            <a href="#contact" class="btn-primary" style="display:inline-block;">Purchase Gift Certificate</a>
+        </div>
+    </section>
+
+    <section id="online-payments" class="container" data-feature="stripePayments" hidden>
+        <div class="section-title"><h2>Online Payments</h2><div class="underline"></div></div>
+        <p class="section-intro">Pay invoices and deposits securely online.</p>
+        <div style="text-align:center;">
+            <a href="#contact" class="btn-primary" style="display:inline-block;">Pay Invoice Online</a>
+        </div>
+    </section>
 
     <!-- FOOTER -->
     <footer id="contact">

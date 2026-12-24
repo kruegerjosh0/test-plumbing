@@ -287,15 +287,15 @@ header {
 }
 
 .nav-links a.nav-pill-cta {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--primary);
+    border-color: var(--primary);
     color: var(--on-accent);
     font-weight: 800;
 }
 
 body.btn-outline .nav-links a.nav-pill-cta {
     background: var(--bg-card);
-    border-color: var(--accent);
+    border-color: var(--primary);
     color: var(--text-main);
 }
 
@@ -486,8 +486,8 @@ body.btn-outline .nav-links a.nav-pill-cta {
 
 .site-nav-drawer-links a.drawer-cta {
     margin-top: 6px;
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--primary);
+    border-color: var(--primary);
     color: var(--on-accent);
     font-weight: 800;
     text-transform: uppercase;
@@ -590,8 +590,8 @@ body.btn-outline .nav-links a.nav-pill-cta {
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--on-accent);
-    background: var(--accent);
-    border: 1.5px solid var(--accent);
+    background: var(--primary);
+    border: 1.5px solid var(--primary);
     transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
 }
 
@@ -768,8 +768,8 @@ body.btn-outline .nav-links a.nav-pill-cta {
 }
 
 .btn-primary {
-    background: var(--accent);
-    border: 1.5px solid var(--accent);
+    background: var(--primary);
+    border: 1.5px solid var(--primary);
     color: var(--on-accent);
     padding: 12px 22px;
     text-decoration: none;
@@ -786,7 +786,7 @@ body.btn-outline .nav-links a.nav-pill-cta {
 
 body.btn-outline .btn-primary {
     background: var(--bg-card);
-    border-color: var(--accent);
+    border-color: var(--primary);
     color: var(--text-main);
 }
 
@@ -1641,8 +1641,8 @@ footer {
 }
 
 body.btn-solid .footer-action-btn.is-primary {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--primary);
+    border-color: var(--primary);
     color: var(--on-accent);
 }
 
@@ -1652,7 +1652,7 @@ body.btn-solid .footer-action-btn.is-primary svg {
 
 body.btn-outline .footer-action-btn.is-primary {
     background: var(--bg-card);
-    border-color: var(--accent);
+    border-color: var(--primary);
     color: var(--text-main);
 }
 
@@ -2185,7 +2185,7 @@ body[data-layout="modern-clean"] .nav-links a { color: #334155; }
 body[data-layout="voltage-sharp"] header::before {
     content: "⚡ 24/7 EMERGENCY ELECTRICAL SERVICE  •  PANEL UPGRADES  •  CODE-COMPLIANT INSTALLS";
     display: block; order: -1; text-align: center; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.14em;
-    padding: 6px 12px; background: var(--accent, #facc15); color: #0b0b0b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding: 6px 12px; background: var(--primary); color: var(--on-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 body[data-layout="voltage-sharp"] .nav-links a,
 body[data-layout="voltage-sharp"] .btn-header-action { border-radius: 0; }
@@ -2199,7 +2199,7 @@ body[data-layout="climate-split"] .header-nav-row { order: -1; border-top: 0; bo
 /* heavy-slate: oversized brand row + thick full-width nav band */
 body[data-layout="heavy-slate"] .header-top-row { padding: 18px 16px; }
 body[data-layout="heavy-slate"] .logo-brand-text { font-size: 1.35rem; font-weight: 900; text-transform: uppercase; }
-body[data-layout="heavy-slate"] .header-nav-row { background: #0f1115; border-top: 4px solid var(--accent, #94a3b8); padding: 12px 14px; }
+body[data-layout="heavy-slate"] .header-nav-row { background: #0f1115; border-top: 4px solid var(--primary); padding: 12px 14px; }
 body[data-layout="heavy-slate"] .nav-links { justify-content: space-between; width: 100%; max-width: 1200px; }
 
 /* earth-organic: centered logo, rounded pill nav floating under it */

@@ -305,14 +305,6 @@ function loadGoogleFonts(headingFont, bodyFont) {
     }
 }
 
-function pickThemeColor(themeVal, brandingVal, adminDefault, fallbackVal) {
-    const t = cleanStr(themeVal, "");
-    const b = cleanStr(brandingVal, "");
-    if (t && t.toUpperCase() !== adminDefault.toUpperCase()) return t;
-    if (b && b.toUpperCase() !== adminDefault.toUpperCase()) return b;
-    return t || b || fallbackVal;
-}
-
 function getContrastOnColor(hex) {
     const rgbStr = hexToRgb(hex);
     if (!rgbStr) return "#FFFFFF";
@@ -321,14 +313,32 @@ function getContrastOnColor(hex) {
     return luminance > 0.68 ? "#09111E" : "#FFFFFF";
 }
 
+function applyThemeColorMeta(color) {
+    if (!color) return;
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+        meta = document.createElement("meta");
+        meta.name = "theme-color";
+        document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", color);
+}
+
 function applyTheme(themeRaw, brandingRaw, layoutStyleRaw) {
     const d = DEFAULTS.theme;
     const t = themeRaw || {};
     const b = brandingRaw || {};
 
-    const accent = pickThemeColor(t.accentColor, b.colorPrimary, "#2563EB", d.accentColor);
-    const accentHover = pickThemeColor(t.accentHover, b.colorAccent, "#38BDF8", d.accentHover);
-    const bgMain = pickThemeColor(t.bgColor, b.colorBg, "#0F172A", d.bgColor);
+    const primary = cleanStr(t.primaryColor, "")
+        || cleanStr(b.colorPrimary, "")
+        || cleanStr(t.accentColor, "")
+        || d.accentColor;
+    const accentHover = cleanStr(t.accentHover, "")
+        || cleanStr(b.colorAccent, "")
+        || primary;
+    const bgMain = cleanStr(t.bgColor, "")
+        || cleanStr(b.colorBg, "")
+        || d.bgColor;
     const bgCard = cleanStr(t.cardColor, d.cardColor);
     const textMain = cleanStr(t.textColor, d.textColor);
     const textMuted = cleanStr(t.mutedColor, d.mutedColor);
@@ -339,10 +349,10 @@ function applyTheme(themeRaw, brandingRaw, layoutStyleRaw) {
     const layoutStyle = cleanStr(layoutStyleRaw || t.layoutStyle, d.layoutStyle);
 
     const root = document.documentElement;
-    root.style.setProperty("--primary", accent);
-    root.style.setProperty("--accent", accent);
+    root.style.setProperty("--primary", primary);
+    root.style.setProperty("--accent", primary);
     root.style.setProperty("--accent-hover", accentHover);
-    root.style.setProperty("--on-accent", getContrastOnColor(accent));
+    root.style.setProperty("--on-accent", getContrastOnColor(primary));
     root.style.setProperty("--bg-main", bgMain);
     root.style.setProperty("--bg-card", bgCard);
     root.style.setProperty("--text-main", textMain);
@@ -351,7 +361,7 @@ function applyTheme(themeRaw, brandingRaw, layoutStyleRaw) {
     root.style.setProperty("--font-body", `'${bodyFont}', system-ui, -apple-system, sans-serif`);
     root.style.setProperty("--btn-radius", buttonRadius);
 
-    const aRgb = hexToRgb(accent);
+    const aRgb = hexToRgb(primary);
     const hRgb = hexToRgb(accentHover);
     const bgRgb = hexToRgb(bgMain);
     if (aRgb) {
@@ -361,6 +371,7 @@ function applyTheme(themeRaw, brandingRaw, layoutStyleRaw) {
     if (hRgb) root.style.setProperty("--accent-hover-rgb", hRgb);
     if (bgRgb) root.style.setProperty("--bg-main-rgb", bgRgb);
 
+    applyThemeColorMeta(primary);
     loadGoogleFonts(headingFont, bodyFont);
 
     document.body.setAttribute("data-layout", layoutStyle);
@@ -530,7 +541,40 @@ function applyBranding(branding, seo) {
     }
 }
 
-function applyHeroAndToggles(hero, branding, layoutStyle) {
+function resolveFeatureToggles(data) {
+    const h = data?.hero || {};
+    const s = h.sections || {};
+    const f = data?.features || {};
+    const m = data?.monetization || {};
+    const booking = data?.booking || {};
+
+    const bookingUrl = cleanStr(booking.url, "");
+    const bookingButton = (f.bookingButton === false || s.bookingButton === false)
+        ? false
+        : (f.bookingButton === true || s.bookingButton === true ? true : Boolean(bookingUrl));
+
+    const giftCertificates = (f.giftCertificates === false || m.enableGiftCertificates === false || s.giftCertificates === false)
+        ? false
+        : Boolean(f.giftCertificates || m.enableGiftCertificates || s.giftCertificates);
+
+    const stripePayments = (f.stripePayments === false || m.enablePayments === false || s.stripePayments === false || s.payments === false)
+        ? false
+        : Boolean(f.stripePayments || m.enablePayments || s.stripePayments || s.payments);
+
+    return {
+        promo: f.rotatingPromo !== false && s.promoSlider !== false && s.promo !== false,
+        services: s.services !== false,
+        gallery: f.photoGallery !== false && s.featuredProjects !== false && s.gallery !== false,
+        reviews: f.reviewsSection !== false && s.reviews !== false,
+        faqs: s.faqLink !== false && s.faqs !== false,
+        estimateForm: f.estimateForm !== false && s.estimateForm !== false,
+        bookingButton,
+        giftCertificates,
+        stripePayments
+    };
+}
+
+function applyHeroAndToggles(hero, branding, layoutStyle, data) {
     const isPlumbingLayout = !layoutStyle || layoutStyle === "trade-bold";
     const taglineEl = document.getElementById("hero-tagline");
     const whiteEl = document.getElementById("hero-title-white");
@@ -564,6 +608,7 @@ function applyHeroAndToggles(hero, branding, layoutStyle) {
     if (descEl) descEl.textContent = gateCopy(hero.heroDesc, DEFAULTS.hero.heroDesc, layoutStyle, "heroDesc");
 
     const telDigits = formatTelDigits(cleanStr(branding.phone, DEFAULTS.branding.phone)) || "5550192834";
+    const bookingUrl = cleanStr(data?.booking?.url, "");
     if (primaryBtn) {
         primaryBtn.textContent = gateCopy(hero.primaryCtaLabel, DEFAULTS.hero.primaryCtaLabel, layoutStyle, "primaryCta");
         const rawHref = cleanStr(hero.primaryCtaHref, `tel:${telDigits}`);
@@ -599,21 +644,17 @@ function applyHeroAndToggles(hero, branding, layoutStyle) {
         heroEl.style.setProperty("--hero-overlay-alpha", (safeOp / 100).toFixed(2));
     }
 
-    // Section toggles
-    const s = hero.sections || {};
-    const toggles = {
-        promo: s.promoSlider !== false,
-        services: s.services !== false,
-        gallery: s.featuredProjects !== false,
-        reviews: s.reviews !== false,
-        faqs: s.faqLink !== false && s.faqs !== false
-    };
+    // Section & feature toggles (features.*, monetization.*, hero.sections.*)
+    const toggles = resolveFeatureToggles(data || { hero });
 
     const sectionMap = {
+        promo: document.getElementById("seasonal-promo-carousel"),
         services: document.getElementById("services"),
         gallery: document.getElementById("gallery"),
         reviews: document.getElementById("reviews"),
-        faqs: document.getElementById("faqs")
+        faqs: document.getElementById("faqs"),
+        giftCertificates: document.getElementById("gift-certificates"),
+        stripePayments: document.getElementById("online-payments")
     };
 
     Object.entries(sectionMap).forEach(([key, el]) => {
@@ -621,6 +662,35 @@ function applyHeroAndToggles(hero, branding, layoutStyle) {
         document.querySelectorAll(`[data-nav-section="${key}"]`).forEach((link) => {
             link.hidden = !toggles[key];
         });
+    });
+
+    const inlineFaqs = document.getElementById("inline-faqs");
+    if (inlineFaqs) inlineFaqs.hidden = !toggles.faqs;
+
+    // Booking buttons (nav / drawer / hero)
+    document.querySelectorAll('[data-feature="bookingButton"]').forEach((el) => {
+        el.hidden = !toggles.bookingButton;
+        if (el.tagName === "A" && bookingUrl && isSafeUrl(bookingUrl)) {
+            el.href = bookingUrl;
+        }
+    });
+
+    // Estimate forms
+    document.querySelectorAll('[data-feature="estimateForm"]').forEach((el) => {
+        el.hidden = !toggles.estimateForm;
+        const aside = el.closest(".hero-aside-col");
+        if (aside) {
+            aside.hidden = !toggles.estimateForm;
+            aside.closest(".hero-inner")?.classList.toggle("hero-split-grid", toggles.estimateForm);
+        }
+    });
+
+    // Gift certificates & Stripe payments buttons
+    document.querySelectorAll('[data-feature="giftCertificates"]').forEach((el) => {
+        el.hidden = !toggles.giftCertificates;
+    });
+    document.querySelectorAll('[data-feature="stripePayments"]').forEach((el) => {
+        el.hidden = !toggles.stripePayments;
     });
 
     return toggles;
@@ -1191,6 +1261,9 @@ function normalizeRemoteSiteData(remote) {
             }
         },
         seo: remote.seo || {},
+        features: remote.features && typeof remote.features === "object" ? remote.features : {},
+        monetization: remote.monetization && typeof remote.monetization === "object" ? remote.monetization : {},
+        booking: remote.booking && typeof remote.booking === "object" ? remote.booking : {},
         promoSlides: Array.isArray(remote.promoSlides) ? remote.promoSlides : [],
         services: Array.isArray(remote.services) ? remote.services : [],
         gallery: galleryItems,
@@ -1337,6 +1410,7 @@ function buildHeroShellHtml(extraRightHtml = "", extraClass = "") {
 }
 
 function buildGalleryBandHtml(data, layoutStyle, options = {}) {
+    if (!resolveFeatureToggles(data).gallery) return "";
     const isPlumbing = layoutStyle === "trade-bold";
     const remotePhotos = sortByOrder(Array.isArray(data.gallery) ? data.gallery : [])
         .filter((g) => g && g.active !== false && cleanStr(g.imageUrl, "") && isSafeUrl(g.imageUrl));
@@ -1387,7 +1461,7 @@ function buildLayoutStructure(data, layoutStyle) {
                         <h1 class="dispatch-title"><span id="hero-title-white"></span> <span id="hero-title-accent" class="hero-accent"></span></h1>
                         <p id="hero-desc" class="dispatch-desc"></p>
                     </div>
-                    <form class="dispatch-zip-form" id="dispatch-zip-form">
+                    <form class="dispatch-zip-form" id="dispatch-zip-form" data-feature="estimateForm">
                         <input type="text" id="dispatch-zip-input" maxlength="10" placeholder="Enter ZIP Code" aria-label="ZIP Code">
                         <button type="submit" class="btn-primary">Check Dispatch</button>
                         <a href="tel:${escHtml(telDigits)}" id="hero-primary-cta" class="btn-secondary">Call ${escHtml(phone)}</a>
@@ -1424,7 +1498,7 @@ function buildLayoutStructure(data, layoutStyle) {
                         <h1><span class="hero-white" id="hero-title-white"></span> <span class="hero-accent" id="hero-title-accent"></span></h1>
                         <p id="hero-desc"></p>
                         <div class="hero-btns">
-                            <a href="${escHtml(cleanStr(data.booking?.url, "#contact"))}" class="btn-primary" id="hero-primary-cta">Book Appointment</a>
+                            <a href="${escHtml(cleanStr(data.booking?.url, "#contact"))}" class="btn-primary" id="hero-primary-cta" data-feature="bookingButton">Book Appointment</a>
                             <a href="#services" class="btn-secondary" id="hero-secondary-cta">View Service Menu</a>
                         </div>
                     </div>
@@ -1447,7 +1521,7 @@ function buildLayoutStructure(data, layoutStyle) {
         `;
     } else if (layoutStyle === "modern-clean") {
         const walkthroughForm = `
-            <form class="walkthrough-card" id="b2b-walkthrough-form">
+            <form class="walkthrough-card" id="b2b-walkthrough-form" data-feature="estimateForm">
                 <h3>Request Facility Walkthrough</h3>
                 <p>Same-week site assessment &amp; custom cleaning scope.</p>
                 <input type="text" required placeholder="Company / Facility Name" aria-label="Company Name">
@@ -1658,7 +1732,7 @@ function buildLayoutStructure(data, layoutStyle) {
         const customBadges = (Array.isArray(h.trustBadges) ? h.trustBadges : []).map((t) => cleanStr(t, "")).filter(Boolean);
         const tradeBadges = customBadges.length ? customBadges.slice(0, 4) : ["Upfront Written Estimates", "Licensed & Insured", "Clean, Respectful Technicians"];
         const estimateCard = `
-            <form class="hero-estimate-card" id="trade-estimate-form">
+            <form class="hero-estimate-card" id="trade-estimate-form" data-feature="estimateForm">
                 <h3>Fast Estimate Request</h3>
                 <p>Upfront pricing from ${escHtml(bizName)}.</p>
                 <input type="text" required placeholder="Your Name" aria-label="Your Name">
@@ -1742,7 +1816,7 @@ function renderSiteData(data) {
         buildLayoutStructure(data, layoutStyle);
     }
     applyBranding(data.branding, data.seo);
-    const toggles = applyHeroAndToggles(data.hero, data.branding, layoutStyle);
+    const toggles = applyHeroAndToggles(data.hero, data.branding, layoutStyle, data);
 
     renderPromoCarousel(data.promoSlides, toggles.promo);
     renderServices(data.services, layoutStyle);
